@@ -1,0 +1,19 @@
+.td-surface .td-catalog { margin-top: 36px; }
+.td-surface .td-catalog-heading { display: flex; gap: 18px; justify-content: space-between; align-items: end; flex-wrap: wrap; margin-bottom: 18px; }
+.td-surface .td-catalog-heading h2 { margin: 0 0 5px; color: var(--td-ink); font-size: 22px; }
+.td-surface .td-catalog-heading p, .td-surface .td-catalog-count, .td-surface .td-catalog-item > p, .td-surface .td-catalog-empty { margin: 0; color: var(--td-muted); font-size: 13px; line-height: 1.6; }
+.td-surface .td-catalog-heading label { display: grid; gap: 4px; color: var(--td-muted); font-size: 12px; }
+.td-surface .td-catalog-heading input { width: min(280px, 70vw); min-height: 44px; border: 1px solid var(--td-border); border-radius: 9px; background: var(--td-solid); color: var(--td-ink); padding: 8px 12px; font: inherit; }
+.td-surface .td-catalog-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.td-surface .td-catalog-tabs button { border: 1px solid var(--td-border); border-radius: 10px; min-height: 44px; padding: 7px 12px; background: var(--td-surface); color: var(--td-ink); cursor: pointer; font: inherit; }
+.td-surface .td-catalog-tabs button[aria-pressed=true] { border-color: var(--td-accent); box-shadow: inset 0 0 0 1px var(--td-accent); }
+.td-surface .td-catalog-count { margin: 14px 0; }
+.td-surface .td-catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+.td-surface .td-catalog-item { min-width: 0; border: 1px solid var(--td-border); border-radius: var(--td-radius); padding: 16px; background: var(--td-surface); }
+.td-surface .td-catalog-item > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.td-surface .td-catalog-item h3 { margin: 0; font-size: 14px; color: var(--td-ink); }
+.td-surface .td-catalog-item h3 span, .td-surface .td-catalog-item small { color: var(--td-muted); font-size: 12px; }
+.td-surface .td-catalog-example { min-width: 0; }
+.td-surface .td-catalog-example .td-panel { height: 100%; }
+.td-surface .td-catalog-item > p { margin-top: 10px; }
+.td-surface .td-catalog button:focus-visible, .td-surface .td-catalog input:focus-visible { outline: 2px solid var(--td-accent); outline-offset: 3px; }

@@ -1,0 +1,197 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twin Studio · 全链路 UI 设计图</title><style>
+:root{color-scheme:light;--ink:#263e55;--muted:#70869a;--line:#d7e3ed;--accent:#286abb;--bg:#eff4f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.6 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink)}
+header{background:#e5eef6;border-bottom:1px solid var(--line)}.wrap{max-width:1540px;margin:auto;padding:32px 32px 22px}
+.brand{font-size:15px;font-weight:700;color:#315d88;letter-spacing:.02em}h1{font-size:29px;line-height:1.3;margin:12px 0 8px}header p{color:var(--muted);margin:0;max-width:950px}
+.controls{display:flex;gap:8px;margin:20px 0 0;flex-wrap:wrap}button{background:white;border:1px solid var(--line);padding:8px 17px;border-radius:5px;color:var(--ink);font:inherit;cursor:pointer}button[aria-pressed="true"]{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,a:focus-visible{outline:3px solid #75aef0;outline-offset:3px}
+main{max-width:1540px;margin:auto;padding:6px 32px 60px}.note{color:var(--muted);font-size:13px;margin:16px 0 24px}
+article{border-top:1px solid var(--line);padding:26px 0 30px}.screenhead>div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.num{color:#6388a8;font-variant-numeric:tabular-nums;font-weight:700}h2{font-size:19px;margin:0}.screenhead p{margin:0;color:var(--muted);font-size:13px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}figure{margin:0;background:white;border:1px solid var(--line);border-radius:7px;overflow:hidden}figure>a{display:block;background:#dce5ec}figure img{display:block;width:100%;height:auto}figcaption{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;color:#536f88;font-size:13px}figcaption span:last-child{display:flex;gap:13px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.hidden{display:none}body.single .pair{grid-template-columns:minmax(0,1fr)}
+footer{max-width:1540px;margin:auto;padding:0 32px 38px;color:var(--muted);font-size:12px}@media(max-width:760px){.wrap,main,footer{padding-left:16px;padding-right:16px}.pair{grid-template-columns:1fr}h1{font-size:24px}}
+</style></head><body><header><div class="wrap"><div class="brand">Twin Studio / 设计交付</div><h1>数字孪生编辑器 · 全链路 UI</h1>
+<p>30 个关键界面，每个界面包含明亮与暗黑版本。点击缩略图查看 1920 × 1080 原图，或下载 SVG 矢量稿。页面内容和数据均为设计示例，不代表功能已实现。</p>
+<div class="controls" role="group" aria-label="选择主题"><button type="button" data-filter="both" aria-pressed="true">双主题</button><button type="button" data-filter="light" aria-pressed="false">只看明亮</button><button type="button" data-filter="dark" aria-pressed="false">只看暗黑</button></div></div></header>
+<main><p class="note">建议先查看主流程：项目入口 → 资源与场景 → 照明烘焙 → MQTT 与预览 → 保存发布 → 异常恢复；后续页面补充资源、参数和加载细节。</p><article><div class="screenhead"><div><span class="num">01</span><h2>项目工作台</h2><p>最近场景、本地与中台入口、新建或打开场景。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/01-home.png" target="_blank" title="打开原图"><img loading="lazy" src="light/01-home.png" alt="项目工作台 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/01-home.png" download>PNG</a><a href="light/01-home.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/01-home.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/01-home.png" alt="项目工作台 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/01-home.png" download>PNG</a><a href="dark/01-home.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">02</span><h2>新建场景</h2><p>新建空白场景、命名与保存位置，展示默认设置。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/02-new-scene.png" target="_blank" title="打开原图"><img loading="lazy" src="light/02-new-scene.png" alt="新建场景 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/02-new-scene.png" download>PNG</a><a href="light/02-new-scene.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/02-new-scene.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/02-new-scene.png" alt="新建场景 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/02-new-scene.png" download>PNG</a><a href="dark/02-new-scene.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">03</span><h2>中台项目</h2><p>配置服务地址与工作区，浏览并打开中台项目。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/03-platform.png" target="_blank" title="打开原图"><img loading="lazy" src="light/03-platform.png" alt="中台项目 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/03-platform.png" download>PNG</a><a href="light/03-platform.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/03-platform.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/03-platform.png" alt="中台项目 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/03-platform.png" download>PNG</a><a href="dark/03-platform.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">04</span><h2>导入模型与资源</h2><p>选择模型文件、确认单位与依赖，进入项目资源库。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/04-import.png" target="_blank" title="打开原图"><img loading="lazy" src="light/04-import.png" alt="导入模型与资源 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/04-import.png" download>PNG</a><a href="light/04-import.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/04-import.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/04-import.png" alt="导入模型与资源 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/04-import.png" download>PNG</a><a href="dark/04-import.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">05</span><h2>场景编辑器</h2><p>场景层级、三维视口、资源库和所选对象属性。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/05-editor.png" target="_blank" title="打开原图"><img loading="lazy" src="light/05-editor.png" alt="场景编辑器 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/05-editor.png" download>PNG</a><a href="light/05-editor.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/05-editor.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/05-editor.png" alt="场景编辑器 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/05-editor.png" download>PNG</a><a href="dark/05-editor.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">06</span><h2>参数化模型与阵列</h2><p>查看模型实例参数，按方向、数量及净间距生成阵列。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/06-array.png" target="_blank" title="打开原图"><img loading="lazy" src="light/06-array.png" alt="参数化模型与阵列 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/06-array.png" download>PNG</a><a href="light/06-array.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/06-array.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/06-array.png" alt="参数化模型与阵列 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/06-array.png" download>PNG</a><a href="dark/06-array.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">07</span><h2>层级与多选</h2><p>文件夹组织、显隐锁定、多选的移动与旋转。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/07-hierarchy.png" target="_blank" title="打开原图"><img loading="lazy" src="light/07-hierarchy.png" alt="层级与多选 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/07-hierarchy.png" download>PNG</a><a href="light/07-hierarchy.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/07-hierarchy.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/07-hierarchy.png" alt="层级与多选 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/07-hierarchy.png" download>PNG</a><a href="dark/07-hierarchy.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">08</span><h2>环境、天空盒与 CAD</h2><p>配置环境变体与姿态、天空盒和 CAD 参考资源。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/08-environment.png" target="_blank" title="打开原图"><img loading="lazy" src="light/08-environment.png" alt="环境、天空盒与 CAD · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/08-environment.png" download>PNG</a><a href="light/08-environment.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/08-environment.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/08-environment.png" alt="环境、天空盒与 CAD · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/08-environment.png" download>PNG</a><a href="dark/08-environment.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">09</span><h2>POI 与模型生成器</h2><p>配置模型生成器、图表立标、巡检入口及数据绑定。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/09-poi.png" target="_blank" title="打开原图"><img loading="lazy" src="light/09-poi.png" alt="POI 与模型生成器 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/09-poi.png" download>PNG</a><a href="light/09-poi.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/09-poi.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/09-poi.png" alt="POI 与模型生成器 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/09-poi.png" download>PNG</a><a href="dark/09-poi.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">10</span><h2>场景信息与视角</h2><p>保存相机视角，查看资源加载与三角面统计。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/10-scene-info.png" target="_blank" title="打开原图"><img loading="lazy" src="light/10-scene-info.png" alt="场景信息与视角 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/10-scene-info.png" download>PNG</a><a href="light/10-scene-info.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/10-scene-info.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/10-scene-info.png" alt="场景信息与视角 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/10-scene-info.png" download>PNG</a><a href="dark/10-scene-info.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">11</span><h2>光照与烘焙总览</h2><p>预设草稿、灯光、Blender 设置和烘焙预算预检。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/11-lighting.png" target="_blank" title="打开原图"><img loading="lazy" src="light/11-lighting.png" alt="光照与烘焙总览 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/11-lighting.png" download>PNG</a><a href="light/11-lighting.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/11-lighting.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/11-lighting.png" alt="光照与烘焙总览 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/11-lighting.png" download>PNG</a><a href="dark/11-lighting.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">12</span><h2>光照分类规则</h2><p>按优先级设置分类规则，保留对象与部件例外。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/12-light-rules.png" target="_blank" title="打开原图"><img loading="lazy" src="light/12-light-rules.png" alt="光照分类规则 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/12-light-rules.png" download>PNG</a><a href="light/12-light-rules.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/12-light-rules.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/12-light-rules.png" alt="光照分类规则 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/12-light-rules.png" download>PNG</a><a href="dark/12-light-rules.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">13</span><h2>光照对象与部件</h2><p>查看对象的有效分类来源，并设置对象或部件例外。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/13-light-objects.png" target="_blank" title="打开原图"><img loading="lazy" src="light/13-light-objects.png" alt="光照对象与部件 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/13-light-objects.png" download>PNG</a><a href="light/13-light-objects.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/13-light-objects.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/13-light-objects.png" alt="光照对象与部件 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/13-light-objects.png" download>PNG</a><a href="dark/13-light-objects.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">14</span><h2>烘焙任务与诊断</h2><p>查看预算、运行日志、失败原因和资源清理入口。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/14-bake-tasks.png" target="_blank" title="打开原图"><img loading="lazy" src="light/14-bake-tasks.png" alt="烘焙任务与诊断 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/14-bake-tasks.png" download>PNG</a><a href="light/14-bake-tasks.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/14-bake-tasks.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/14-bake-tasks.png" alt="烘焙任务与诊断 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/14-bake-tasks.png" download>PNG</a><a href="dark/14-bake-tasks.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">15</span><h2>MQTT 与本地模拟</h2><p>配置场景消息连接与本地模拟，展示未连接状态。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/15-mqtt.png" target="_blank" title="打开原图"><img loading="lazy" src="light/15-mqtt.png" alt="MQTT 与本地模拟 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/15-mqtt.png" download>PNG</a><a href="light/15-mqtt.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/15-mqtt.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/15-mqtt.png" alt="MQTT 与本地模拟 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/15-mqtt.png" download>PNG</a><a href="dark/15-mqtt.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">16</span><h2>运行预览与只读 Viewer</h2><p>运行态场景、模拟状态、资源加载与退出预览。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/16-runtime.png" target="_blank" title="打开原图"><img loading="lazy" src="light/16-runtime.png" alt="运行预览与只读 Viewer · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/16-runtime.png" download>PNG</a><a href="light/16-runtime.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/16-runtime.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/16-runtime.png" alt="运行预览与只读 Viewer · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/16-runtime.png" download>PNG</a><a href="dark/16-runtime.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">17</span><h2>保存与 Web 导出</h2><p>保存场景 JSON，检查依赖并导出独立只读 Viewer。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/17-export.png" target="_blank" title="打开原图"><img loading="lazy" src="light/17-export.png" alt="保存与 Web 导出 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/17-export.png" download>PNG</a><a href="light/17-export.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/17-export.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/17-export.png" alt="保存与 Web 导出 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/17-export.png" download>PNG</a><a href="dark/17-export.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">18</span><h2>发布至数据中台</h2><p>选择中台工程、核验资源依赖与发布状态。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/18-publish.png" target="_blank" title="打开原图"><img loading="lazy" src="light/18-publish.png" alt="发布至数据中台 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/18-publish.png" download>PNG</a><a href="light/18-publish.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/18-publish.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/18-publish.png" alt="发布至数据中台 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/18-publish.png" download>PNG</a><a href="dark/18-publish.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">19</span><h2>资源与发布失败恢复</h2><p>资源缺失、同步失败和导出失败的恢复路径。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/19-recovery.png" target="_blank" title="打开原图"><img loading="lazy" src="light/19-recovery.png" alt="资源与发布失败恢复 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/19-recovery.png" download>PNG</a><a href="light/19-recovery.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/19-recovery.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/19-recovery.png" alt="资源与发布失败恢复 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/19-recovery.png" download>PNG</a><a href="dark/19-recovery.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">20</span><h2>未保存与退出保护</h2><p>离开场景时保存、更改放弃或取消操作。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/20-unsaved.png" target="_blank" title="打开原图"><img loading="lazy" src="light/20-unsaved.png" alt="未保存与退出保护 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/20-unsaved.png" download>PNG</a><a href="light/20-unsaved.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/20-unsaved.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/20-unsaved.png" alt="未保存与退出保护 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/20-unsaved.png" download>PNG</a><a href="dark/20-unsaved.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">21</span><h2>设置与主题切换</h2><p>在明亮与暗黑风格之间切换，保持一致的操作布局。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/21-appearance.png" target="_blank" title="打开原图"><img loading="lazy" src="light/21-appearance.png" alt="设置与主题切换 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/21-appearance.png" download>PNG</a><a href="light/21-appearance.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/21-appearance.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/21-appearance.png" alt="设置与主题切换 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/21-appearance.png" download>PNG</a><a href="dark/21-appearance.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">22</span><h2>首次使用与空状态</h2><p>没有最近场景时，提供清晰的新建和打开入口。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/22-empty-home.png" target="_blank" title="打开原图"><img loading="lazy" src="light/22-empty-home.png" alt="首次使用与空状态 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/22-empty-home.png" download>PNG</a><a href="light/22-empty-home.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/22-empty-home.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/22-empty-home.png" alt="首次使用与空状态 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/22-empty-home.png" download>PNG</a><a href="dark/22-empty-home.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">23</span><h2>资源库分类与图片</h2><p>浏览模型、环境、天空盒、CAD、图片、图表、POI 和特效。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/23-resource-library.png" target="_blank" title="打开原图"><img loading="lazy" src="light/23-resource-library.png" alt="资源库分类与图片 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/23-resource-library.png" download>PNG</a><a href="light/23-resource-library.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/23-resource-library.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/23-resource-library.png" alt="资源库分类与图片 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/23-resource-library.png" download>PNG</a><a href="dark/23-resource-library.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">24</span><h2>模型参数与贴图</h2><p>编辑模型包提供的外观参数，并从已登记图片中选择贴图。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/24-model-appearance.png" target="_blank" title="打开原图"><img loading="lazy" src="light/24-model-appearance.png" alt="模型参数与贴图 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/24-model-appearance.png" download>PNG</a><a href="light/24-model-appearance.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/24-model-appearance.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/24-model-appearance.png" alt="模型参数与贴图 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/24-model-appearance.png" download>PNG</a><a href="dark/24-model-appearance.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">25</span><h2>环境位姿与显示</h2><p>调整环境位置、旋转、统一尺寸、透明度与显隐。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/25-environment-transform.png" target="_blank" title="打开原图"><img loading="lazy" src="light/25-environment-transform.png" alt="环境位姿与显示 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/25-environment-transform.png" download>PNG</a><a href="light/25-environment-transform.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/25-environment-transform.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/25-environment-transform.png" alt="环境位姿与显示 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/25-environment-transform.png" download>PNG</a><a href="dark/25-environment-transform.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">26</span><h2>CAD 参考图</h2><p>查看 DXF 线稿、单位换算、图层、线色及透明度。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/26-cad.png" target="_blank" title="打开原图"><img loading="lazy" src="light/26-cad.png" alt="CAD 参考图 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/26-cad.png" download>PNG</a><a href="light/26-cad.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/26-cad.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/26-cad.png" alt="CAD 参考图 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/26-cad.png" download>PNG</a><a href="dark/26-cad.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">27</span><h2>图表立标与场景联动</h2><p>从当前中台工程选择图表卡片，并绑定到场景立标。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/27-chart-link.png" target="_blank" title="打开原图"><img loading="lazy" src="light/27-chart-link.png" alt="图表立标与场景联动 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/27-chart-link.png" download>PNG</a><a href="light/27-chart-link.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/27-chart-link.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/27-chart-link.png" alt="图表立标与场景联动 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/27-chart-link.png" download>PNG</a><a href="dark/27-chart-link.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">28</span><h2>灯光类型与参数</h2><p>选择灯光类型，设置有效参数并区分阴影能力。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/28-light-details.png" target="_blank" title="打开原图"><img loading="lazy" src="light/28-light-details.png" alt="灯光类型与参数 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/28-light-details.png" download>PNG</a><a href="light/28-light-details.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/28-light-details.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/28-light-details.png" alt="灯光类型与参数 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/28-light-details.png" download>PNG</a><a href="dark/28-light-details.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">29</span><h2>保存场景文件</h2><p>选择 JSON 场景文件位置，并保留项目资源依赖。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/29-save.png" target="_blank" title="打开原图"><img loading="lazy" src="light/29-save.png" alt="保存场景文件 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/29-save.png" download>PNG</a><a href="light/29-save.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/29-save.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/29-save.png" alt="保存场景文件 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/29-save.png" download>PNG</a><a href="dark/29-save.svg" download>SVG</a></span></figcaption>
+            </figure></div></article><article><div class="screenhead"><div><span class="num">30</span><h2>Viewer 加载与就绪</h2><p>展示资源加载、首帧验证，以及未完成时的提示。</p></div></div><div class="pair"><figure data-theme="light">
+              <a href="light/30-viewer-loading.png" target="_blank" title="打开原图"><img loading="lazy" src="light/30-viewer-loading.png" alt="Viewer 加载与就绪 · 明亮主题"></a>
+              <figcaption><span>明亮主题</span><span><a href="light/30-viewer-loading.png" download>PNG</a><a href="light/30-viewer-loading.svg" download>SVG</a></span></figcaption>
+            </figure><figure data-theme="dark">
+              <a href="dark/30-viewer-loading.png" target="_blank" title="打开原图"><img loading="lazy" src="dark/30-viewer-loading.png" alt="Viewer 加载与就绪 · 暗黑主题"></a>
+              <figcaption><span>暗黑主题</span><span><a href="dark/30-viewer-loading.png" download>PNG</a><a href="dark/30-viewer-loading.svg" download>SVG</a></span></figcaption>
+            </figure></div></article></main>
+<footer>参考功能来源：<a href="https://github.com/wy32428011/babylon-3d-plus/blob/8df21dc9b70e5c131943e29242286699540fcae8/README.md">babylon-3d-plus README</a>。设计对齐功能范围，目标技术栈保持 Three.js + Electron + React + TypeScript。</footer>
+<script>for(const b of document.querySelectorAll('[data-filter]'))b.addEventListener('click',()=>{const f=b.dataset.filter;for(const t of document.querySelectorAll('[data-filter]'))t.setAttribute('aria-pressed',t===b?'true':'false');document.body.classList.toggle('single',f!=='both');for(const v of document.querySelectorAll('figure[data-theme]'))v.classList.toggle('hidden',f!=='both'&&v.dataset.theme!==f)});</script></body></html>

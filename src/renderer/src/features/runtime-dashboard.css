@@ -1,0 +1,435 @@
+/* M5C Non-Blocking Dashboard HUD, Split-Pane, History Sync & Simulation Bar */
+
+.preview-viewport-overlay.is-hud-alert {
+  z-index: 6;
+  padding: 58px 16px 16px 16px;
+}
+
+.preview-hud-layer {
+  grid-area: viewport;
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-live-edit-layer {
+  grid-area: viewport;
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 桌面端右侧大屏编排 Drawer：移除 Ant Design 默认 24px 冗余边距并锁定满高，最大化中间画布 */
+.ant-drawer-content:has(.dashboard-workspace-tabs) .ant-drawer-header {
+  padding: 8px 14px;
+}
+
+.ant-drawer-content:has(.dashboard-workspace-tabs) .ant-drawer-title {
+  font-size: 14px;
+}
+
+.ant-drawer-body:has(.dashboard-workspace-tabs) {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ant-drawer-body:has(.dashboard-workspace-tabs) > .dashboard-workspace-tabs {
+  padding: 6px 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ant-drawer-body:has(.dashboard-workspace-tabs) > div:has(> .dw-workspace):not([hidden]) {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ant-drawer-body:has(.dashboard-workspace-tabs) > div:has(> .dw-workspace):not([hidden]) > .dw-workspace {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.ant-drawer-body:has(.dashboard-workspace-tabs) > .td-library {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.dashboard-hud-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.dashboard-hud-toolbar {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.dashboard-hud-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dashboard-hud-select {
+  min-width: 148px;
+  max-width: 220px;
+}
+
+.dashboard-hud-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.dashboard-hud-status-pill,
+.dashboard-hud-corner-alert,
+.dashboard-hud-empty {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 300px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.dashboard-hud-status-pill {
+  flex-direction: row;
+  align-items: center;
+}
+
+.dashboard-hud-empty span {
+  font-size: 12px;
+  color: var(--muted, var(--text));
+}
+
+.preview-split-pane {
+  width: clamp(420px, 42vw, 680px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  transition: width 0.18s ease;
+}
+
+.preview-split-pane:has(.dashboard-split-shell.is-wide) {
+  width: clamp(540px, 58vw, 920px);
+}
+
+.scene-body.mode-history:has(> .history-split-pane) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'viewport split';
+}
+
+.history-hud-layer {
+  grid-area: viewport;
+  position: relative;
+  z-index: 18;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 356px 196px 10px;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-live-edit-layer {
+  grid-area: viewport;
+  position: relative;
+  z-index: 19;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 356px 196px 10px;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-live-edit-layer .dw-workspace.is-live-backdrop,
+.history-live-edit-layer .dw-workspace.is-live-backdrop {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 直编顶部窄条右端留出右上角 ViewHelper 罗盘交互位，下方整个画布铺满三维视口 */
+.preview-live-edit-layer .dw-live-topbar,
+.history-live-edit-layer .dw-live-topbar {
+  margin: 0 148px 0 0;
+}
+
+.preview-live-edit-layer .dw-live-notice,
+.history-live-edit-layer .dw-live-notice {
+  margin: 8px 148px 0 0;
+}
+
+.history-split-pane {
+  grid-area: split;
+  display: flex;
+  flex-direction: column;
+  width: clamp(400px, 40vw, 640px);
+  min-width: 0;
+  min-height: 0;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-left: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  transition: width 0.18s ease;
+}
+
+.history-split-pane:has(.dashboard-split-shell.is-wide) {
+  width: clamp(520px, 56vw, 880px);
+}
+
+.scene-expanded .scene-body > .history-split-pane {
+  display: none;
+}
+
+.dashboard-split-shell {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-split-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashboard-split-select {
+  width: 140px;
+}
+
+.dashboard-split-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dashboard-split-loading,
+.dashboard-split-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+}
+
+.dashboard-split-loading {
+  flex-direction: row;
+  align-items: center;
+}
+
+.dashboard-split-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 360px;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(10, 24, 38, 0.92), rgba(16, 36, 54, 0.88));
+  border: 1px solid var(--border);
+}
+
+.dashboard-split-stage[data-dashboard-theme='glacier'],
+.dashboard-split-stage[data-dashboard-theme='airGlassLight'] {
+  background: linear-gradient(160deg, rgba(226, 238, 248, 0.94), rgba(208, 226, 240, 0.9));
+}
+
+.dashboard-split-stage .dw-hud-overlay,
+.dashboard-split-stage .dw-surface,
+.dashboard-split-stage .dw-canvas-viewport {
+  pointer-events: auto;
+}
+
+.dashboard-split-stage .dw-nav-dock-anchor {
+  bottom: 8px;
+}
+
+.dashboard-hud-stage .dw-nav-dock-anchor {
+  bottom: 10px;
+}
+
+.history-hud-layer .dw-nav-dock-anchor {
+  bottom: 6px;
+}
+
+/* Preview In-Viewport Bottom Simulation Control Bar */
+.preview-sim-bar {
+  grid-area: simbar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 6;
+}
+
+.sim-bar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sim-bar-speed {
+  width: 78px;
+}
+
+.sim-bar-readout {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.sim-scenario-drawer {
+  --surface: #ffffff;
+  --side: #edf4f9;
+  --border: #d7e3ed;
+  --text: #1f364c;
+  --muted: #5d758b;
+}
+
+.sim-scenario-drawer.theme-dark {
+  --surface: #1b2d3e;
+  --side: #1e3346;
+  --border: #324a5e;
+  --text: #e3ecf4;
+  --muted: #9eb7ca;
+}
+
+.sim-scenario-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text);
+}
+
+.sim-scenario-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--side, var(--surface));
+  border: 1px solid var(--border);
+}
+
+.sim-scenario-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sim-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.sim-scenario-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.sim-scenario-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.sim-scenario-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 1100px) {
+  .history-hud-layer,
+  .history-live-edit-layer {
+    padding-right: 306px;
+  }
+  .preview-split-pane,
+  .history-split-pane {
+    width: clamp(320px, 40vw, 460px);
+  }
+}
+
+@media (max-width: 900px) {
+  .preview-live-edit-layer .dw-live-topbar,
+  .history-live-edit-layer .dw-live-topbar,
+  .preview-live-edit-layer .dw-live-notice,
+  .history-live-edit-layer .dw-live-notice {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .history-hud-layer,
+  .history-live-edit-layer {
+    padding-right: 10px;
+    padding-bottom: 230px;
+  }
+}

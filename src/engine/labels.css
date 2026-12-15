@@ -1,0 +1,13 @@
+.twin-poi-label {
+  max-width: 240px;
+  padding: 6px 9px;
+  overflow: hidden;
+  color: #f0f6fc;
+  background: #203b50ed;
+  border: 1px solid var(--poi-accent, #5eaff0);
+  border-radius: 4px;
+  box-shadow: 0 2px 7px #0b1a2650;
+  font: 12px/1.35 'Microsoft YaHei UI', 'Segoe UI', sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,4858 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="droplet" data-density="medium" data-transparency="glass" data-motion="full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twin Studio · 悬浮水晶小球交互原型</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%232dd4bf'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3Ccircle cx='11.5' cy='10.5' r='4' fill='%23ffffff' fill-opacity='.72'/%3E%3C/svg%3E" />
+  <style>
+    /* ==========================================================================
+       1. 基础复位与字体系统（100% 离线自包含，零外部资源）
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --font-sans: "PingFang SC", "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Hiragino Sans GB", sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+      /* 默认密度：中等（v3 基准） */
+      --sidebar-w: 216px;
+      --header-h: 58px;
+      --statusbar-h: 27px;
+      --page-pad-y: 20px;
+      --page-pad-x: 28px;
+      --card-pad: 18px;
+      --grid-gap: 20px;
+      --font-base: 13px;
+      --font-sm: 12px;
+      --font-xs: 10.5px;
+      --font-h1: 24px;
+      --font-h2: 14px;
+      --font-kpi: 24px;
+      --row-h: 44px;
+      --nav-h: 38px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+
+      /* 图表语义色（与主题皮肤解耦，遵循 AGENTS.md） */
+      --chart-1: #3b9eff;
+      --chart-2: #f58245;
+      --chart-3: #2dd4bf;
+      --chart-4: #fbbf24;
+
+      /* 动态光晕控制变量（由 JS rAF 平滑驱动） */
+      --orb-spin: 0deg;
+      --orb-spin-rev: 360deg;
+      --orb-breath: 0.5;
+      --orb-intensity: 1;
+      --orb-tilt-x: 0deg;
+      --orb-tilt-y: 0deg;
+      --orb-spec-x: 28%;
+      --orb-spec-y: 22%;
+      --orb-caustic-x: 72%;
+      --orb-caustic-y: 80%;
+
+      /* 动效时长 */
+      --t-fast: 160ms;
+      --t-mid: 280ms;
+      --t-slow: 420ms;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    /* 密度模式精确指标（严格对齐 SPEC.md） */
+    html[data-density="compact"] {
+      --sidebar-w: 188px;
+      --header-h: 48px;
+      --statusbar-h: 24px;
+      --page-pad-y: 12px;
+      --page-pad-x: 16px;
+      --card-pad: 12px;
+      --grid-gap: 12px;
+      --font-base: 12px;
+      --font-sm: 11px;
+      --font-xs: 10px;
+      --font-h1: 19px;
+      --font-h2: 13px;
+      --font-kpi: 20px;
+      --row-h: 34px;
+      --nav-h: 32px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    html[data-density="medium"] {
+      --sidebar-w: 216px;
+      --header-h: 58px;
+      --statusbar-h: 27px;
+      --page-pad-y: 20px;
+      --page-pad-x: 28px;
+      --card-pad: 18px;
+      --grid-gap: 20px;
+      --font-base: 13px;
+      --font-sm: 12px;
+      --font-xs: 10.5px;
+      --font-h1: 24px;
+      --font-h2: 14px;
+      --font-kpi: 24px;
+      --row-h: 44px;
+      --nav-h: 38px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    html[data-density="large"] {
+      --sidebar-w: 248px;
+      --header-h: 68px;
+      --statusbar-h: 32px;
+      --page-pad-y: 28px;
+      --page-pad-x: 36px;
+      --card-pad: 24px;
+      --grid-gap: 26px;
+      --font-base: 15px;
+      --font-sm: 13px;
+      --font-xs: 11.5px;
+      --font-h1: 28px;
+      --font-h2: 16px;
+      --font-kpi: 30px;
+      --row-h: 56px;
+      --nav-h: 46px;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+    }
+
+    /* ==========================================================================
+       2. 六套光学主题体系（精准对齐 Twin Studio dashboard-themes.ts 与 SPEC）
+       ========================================================================== */
+
+    /* 2.1 幽蓝液态水滴（默认首屏，融合 azure + droplet，深色） */
+    html[data-theme="droplet"] {
+      color-scheme: dark;
+      --bg-canvas: linear-gradient(142deg, #081927 0%, #0d263a 52%, #133148 100%);
+      --bg-aura-1: radial-gradient(circle at 78% 18%, rgba(74, 196, 238, 0.24) 0%, rgba(26, 86, 124, 0.1) 34%, transparent 62%);
+      --bg-aura-2: radial-gradient(ellipse at 16% 86%, rgba(52, 162, 212, 0.22) 0%, transparent 56%);
+      --surface-glass: rgba(16, 46, 70, 0.56);
+      --surface-elevated: rgba(13, 39, 61, 0.78);
+      --surface-solid: #102a3f;
+      --surface-subtle: rgba(114, 236, 255, 0.08);
+      --surface-hover: rgba(114, 236, 255, 0.14);
+      --surface-active: rgba(114, 236, 255, 0.2);
+      --border-glass: rgba(195, 242, 255, 0.28);
+      --border-strong: rgba(226, 250, 255, 0.46);
+      --line-subtle: rgba(178, 230, 252, 0.15);
+      --text-primary: #f2faff;
+      --text-secondary: #b9d8ea;
+      --text-muted: #8cb6cf;
+      --accent: #72ecff;
+      --accent-rgb: 114, 236, 255;
+      --accent-2: #5cb8ff;
+      --accent-ink: #042131;
+      --positive: #8ef2cc;
+      --warning: #ffd98a;
+      --danger: #ff9eaa;
+      --glass-blur: blur(18px) saturate(145%);
+      --panel-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(114, 236, 255, 0.26),
+        inset 0 -14px 24px -12px rgba(86, 224, 255, 0.16),
+        0 14px 32px -12px rgba(2, 12, 24, 0.62),
+        0 4px 12px -4px rgba(56, 208, 255, 0.14);
+      --panel-sheen: linear-gradient(148deg, rgba(255, 255, 255, 0.14) 0%, rgba(200, 246, 255, 0.03) 28%, transparent 56%, rgba(114, 236, 255, 0.12) 100%);
+      --hub-bg: rgba(10, 31, 49, 0.82);
+      --hub-border: rgba(210, 246, 255, 0.42);
+      --hub-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
+        inset 0 -1px 0 rgba(114, 236, 255, 0.34),
+        0 26px 64px -14px rgba(1, 10, 20, 0.78),
+        0 0 36px -8px rgba(114, 236, 255, 0.22);
+      --orb-tint-a: rgba(114, 236, 255, 0.42);
+      --orb-tint-b: rgba(74, 152, 255, 0.36);
+      --orb-core-bg: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.68) 0%, rgba(162, 239, 255, 0.34) 28%, rgba(24, 86, 138, 0.52) 68%, rgba(7, 29, 52, 0.82) 100%);
+      --orb-rim: rgba(235, 253, 255, 0.76);
+      --scene-bg: linear-gradient(155deg, #061522 0%, #0d2a40 60%, #11354e 100%);
+    }
+
+    /* 2.2 水晶玻璃（映射 glacier，高光晶透浅色白玻） */
+    html[data-theme="crystal"] {
+      color-scheme: light;
+      --bg-canvas: linear-gradient(145deg, #f3fafd 0%, #e5f1f8 52%, #d7e5ef 100%);
+      --bg-aura-1: radial-gradient(circle at 82% 16%, rgba(110, 198, 255, 0.28) 0%, transparent 55%);
+      --bg-aura-2: radial-gradient(ellipse at 14% 88%, rgba(166, 152, 255, 0.18) 0%, transparent 54%);
+      --surface-glass: rgba(248, 253, 255, 0.78);
+      --surface-elevated: rgba(255, 255, 255, 0.88);
+      --surface-solid: #f4f9fc;
+      --surface-subtle: rgba(40, 120, 189, 0.075);
+      --surface-hover: rgba(40, 120, 189, 0.12);
+      --surface-active: rgba(40, 120, 189, 0.17);
+      --border-glass: rgba(255, 255, 255, 0.92);
+      --border-strong: rgba(145, 186, 214, 0.65);
+      --line-subtle: rgba(53, 100, 132, 0.15);
+      --text-primary: #1a2d3f;
+      --text-secondary: #435e73;
+      --text-muted: #587287;
+      --accent: #1d6fb8;
+      --accent-rgb: 29, 111, 184;
+      --accent-2: #0ea5c6;
+      --accent-ink: #ffffff;
+      --positive: #13694d;
+      --warning: #8f5709;
+      --danger: #b52b42;
+      --glass-blur: blur(18px) saturate(135%);
+      --panel-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 0 rgba(168, 204, 228, 0.5),
+        0 12px 30px -10px rgba(32, 68, 102, 0.12),
+        0 2px 6px rgba(32, 68, 102, 0.05);
+      --panel-sheen: linear-gradient(142deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.1) 42%, transparent 65%, rgba(162, 215, 255, 0.16) 100%);
+      --hub-bg: rgba(248, 253, 255, 0.9);
+      --hub-border: rgba(255, 255, 255, 0.98);
+      --hub-shadow:
+        inset 0 1.5px 0 #ffffff,
+        inset 0 -1px 0 rgba(146, 194, 226, 0.55),
+        0 24px 56px -12px rgba(24, 56, 88, 0.22),
+        0 0 0 1px rgba(130, 178, 210, 0.42);
+      --orb-tint-a: rgba(114, 210, 255, 0.48);
+      --orb-tint-b: rgba(186, 146, 255, 0.36);
+      --orb-core-bg: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(214, 242, 255, 0.72) 34%, rgba(126, 198, 244, 0.56) 70%, rgba(62, 134, 196, 0.68) 100%);
+      --orb-rim: rgba(255, 255, 255, 0.95);
+      --scene-bg: linear-gradient(155deg, #1b364d 0%, #244763 60%, #2d5574 100%);
+    }
+
+    /* 2.3 极光青玻（映射 aurora，深色虹彩透镜） */
+    html[data-theme="aurora"] {
+      color-scheme: dark;
+      --bg-canvas: linear-gradient(132deg, #161130 0%, #221840 52%, #192646 100%);
+      --bg-aura-1: radial-gradient(ellipse at 12% 96%, rgba(122, 64, 168, 0.42) 0%, transparent 58%);
+      --bg-aura-2: radial-gradient(ellipse at 92% 16%, rgba(56, 168, 178, 0.3) 0%, transparent 54%);
+      --surface-glass: rgba(37, 25, 68, 0.68);
+      --surface-elevated: rgba(43, 29, 78, 0.84);
+      --surface-solid: #261b43;
+      --surface-subtle: rgba(188, 172, 255, 0.1);
+      --surface-hover: rgba(124, 232, 222, 0.14);
+      --surface-active: rgba(188, 172, 255, 0.22);
+      --border-glass: rgba(221, 205, 255, 0.32);
+      --border-strong: rgba(188, 172, 255, 0.56);
+      --line-subtle: rgba(218, 202, 255, 0.16);
+      --text-primary: #f4efff;
+      --text-secondary: #cfc5e8;
+      --text-muted: #a69ac7;
+      --accent: #7ce8de;
+      --accent-rgb: 124, 232, 222;
+      --accent-2: #bcacff;
+      --accent-ink: #14102b;
+      --positive: #8ef2cc;
+      --warning: #f5d28b;
+      --danger: #ff9fb0;
+      --glass-blur: blur(20px) saturate(150%);
+      --panel-shadow:
+        inset 1px 1px 0 rgba(239, 223, 255, 0.34),
+        inset -1px -1px 0 rgba(124, 232, 222, 0.2),
+        0 14px 32px -10px rgba(8, 3, 28, 0.58);
+      --panel-sheen: linear-gradient(135deg, rgba(188, 172, 255, 0.12) 0%, transparent 45%, rgba(124, 232, 222, 0.1) 100%);
+      --hub-bg: rgba(29, 19, 55, 0.86);
+      --hub-border: rgba(214, 196, 255, 0.44);
+      --hub-shadow:
+        inset 1px 1px 0 rgba(240, 226, 255, 0.42),
+        0 26px 60px -12px rgba(6, 2, 22, 0.8),
+        0 0 36px -8px rgba(188, 172, 255, 0.28);
+      --orb-tint-a: rgba(124, 232, 222, 0.46);
+      --orb-tint-b: rgba(188, 132, 255, 0.48);
+      --orb-core-bg: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.72) 0%, rgba(196, 176, 255, 0.42) 32%, rgba(74, 48, 132, 0.62) 70%, rgba(26, 18, 56, 0.88) 100%);
+      --orb-rim: rgba(232, 214, 255, 0.82);
+      --scene-bg: linear-gradient(155deg, #120d28 0%, #201742 60%, #192d46 100%);
+    }
+
+    /* 2.4 曜石黑玻（映射 obsidian，深海蓝黑烟晶） */
+    html[data-theme="obsidian"] {
+      color-scheme: dark;
+      --bg-canvas: linear-gradient(132deg, #07111d 0%, #0c1f30 56%, #102c40 100%);
+      --bg-aura-1: radial-gradient(ellipse at 92% 84%, rgba(34, 90, 114, 0.36) 0%, transparent 56%);
+      --bg-aura-2: radial-gradient(ellipse at 12% 14%, rgba(56, 132, 168, 0.16) 0%, transparent 50%);
+      --surface-glass: rgba(14, 36, 52, 0.8);
+      --surface-elevated: rgba(16, 42, 61, 0.9);
+      --surface-solid: #102636;
+      --surface-subtle: rgba(118, 213, 247, 0.08);
+      --surface-hover: rgba(118, 213, 247, 0.13);
+      --surface-active: rgba(118, 213, 247, 0.2);
+      --border-glass: rgba(143, 205, 233, 0.22);
+      --border-strong: rgba(143, 205, 233, 0.42);
+      --line-subtle: rgba(169, 210, 232, 0.13);
+      --text-primary: #eaf5fc;
+      --text-secondary: #b2cadb;
+      --text-muted: #86a4b9;
+      --accent: #76d5f7;
+      --accent-rgb: 118, 213, 247;
+      --accent-2: #58b0de;
+      --accent-ink: #061824;
+      --positive: #8bdfbe;
+      --warning: #f1cf8b;
+      --danger: #ffabb6;
+      --glass-blur: blur(14px) saturate(120%);
+      --panel-shadow:
+        inset 0 1px 0 rgba(196, 239, 255, 0.16),
+        0 10px 26px -8px rgba(0, 0, 0, 0.46);
+      --panel-sheen: linear-gradient(145deg, rgba(196, 239, 255, 0.06) 0%, transparent 45%);
+      --hub-bg: rgba(9, 24, 37, 0.9);
+      --hub-border: rgba(143, 205, 233, 0.34);
+      --hub-shadow:
+        inset 0 1px 0 rgba(196, 239, 255, 0.24),
+        0 24px 56px -10px rgba(0, 0, 0, 0.78);
+      --orb-tint-a: rgba(118, 213, 247, 0.38);
+      --orb-tint-b: rgba(54, 128, 174, 0.4);
+      --orb-core-bg: radial-gradient(circle at 30% 26%, rgba(235, 249, 255, 0.64) 0%, rgba(112, 198, 236, 0.3) 34%, rgba(18, 52, 76, 0.72) 72%, rgba(6, 18, 30, 0.92) 100%);
+      --orb-rim: rgba(164, 224, 248, 0.7);
+      --scene-bg: linear-gradient(155deg, #050f19 0%, #0b2030 60%, #102a3d 100%);
+    }
+
+    /* 2.5 暖金香槟（映射 champagne，暖晶切边） */
+    html[data-theme="champagne"] {
+      color-scheme: dark;
+      --bg-canvas: linear-gradient(122deg, #1d1813 0%, #29221a 52%, #33291d 100%);
+      --bg-aura-1: radial-gradient(ellipse at 85% 12%, rgba(138, 108, 70, 0.34) 0%, transparent 56%);
+      --bg-aura-2: radial-gradient(ellipse at 10% 94%, rgba(102, 78, 52, 0.3) 0%, transparent 52%);
+      --surface-glass: rgba(46, 39, 31, 0.8);
+      --surface-elevated: rgba(56, 47, 36, 0.9);
+      --surface-solid: #31291f;
+      --surface-subtle: rgba(217, 186, 132, 0.1);
+      --surface-hover: rgba(217, 186, 132, 0.15);
+      --surface-active: rgba(217, 186, 132, 0.22);
+      --border-glass: rgba(224, 195, 149, 0.28);
+      --border-strong: rgba(235, 206, 158, 0.48);
+      --line-subtle: rgba(226, 210, 178, 0.14);
+      --text-primary: #f6efe2;
+      --text-secondary: #d4c6b1;
+      --text-muted: #ac9c85;
+      --accent: #e0be83;
+      --accent-rgb: 224, 190, 131;
+      --accent-2: #f4d9a6;
+      --accent-ink: #241b10;
+      --positive: #a8dbb4;
+      --warning: #f4cb80;
+      --danger: #ffadb2;
+      --glass-blur: blur(16px) saturate(125%);
+      --panel-shadow:
+        inset 0 1px 0 rgba(255, 241, 212, 0.24),
+        inset 0 -1px 0 rgba(177, 134, 77, 0.18),
+        0 12px 28px -8px rgba(10, 6, 3, 0.52);
+      --panel-sheen: linear-gradient(142deg, rgba(255, 238, 204, 0.1) 0%, transparent 48%, rgba(217, 186, 132, 0.06) 100%);
+      --hub-bg: rgba(38, 31, 24, 0.9);
+      --hub-border: rgba(235, 206, 158, 0.42);
+      --hub-shadow:
+        inset 0 1px 0 rgba(255, 241, 212, 0.34),
+        0 24px 56px -10px rgba(10, 6, 3, 0.78);
+      --orb-tint-a: rgba(238, 198, 128, 0.45);
+      --orb-tint-b: rgba(196, 132, 86, 0.38);
+      --orb-core-bg: radial-gradient(circle at 30% 26%, rgba(255, 250, 236, 0.72) 0%, rgba(240, 206, 148, 0.42) 32%, rgba(108, 78, 44, 0.64) 72%, rgba(36, 26, 16, 0.9) 100%);
+      --orb-rim: rgba(248, 224, 182, 0.78);
+      --scene-bg: linear-gradient(155deg, #19140f 0%, #272017 60%, #34291d 100%);
+    }
+
+    /* 2.6 钛空冰蓝（映射 titaniumIceBlue，拉丝钛银 · 冰蓝镶边） */
+    html[data-theme="titanium"] {
+      color-scheme: dark;
+      --bg-canvas: linear-gradient(118deg, #0c1c2b 8%, #1e364b 54%, #122738 88%);
+      --bg-aura-1: radial-gradient(ellipse at 76% 18%, rgba(131, 223, 239, 0.2) 0%, transparent 52%);
+      --bg-aura-2: radial-gradient(ellipse at 20% 82%, rgba(188, 209, 226, 0.14) 0%, transparent 50%);
+      --surface-glass: rgba(10, 27, 44, 0.58);
+      --surface-elevated: rgba(17, 38, 58, 0.84);
+      --surface-solid: #15293b;
+      --surface-subtle: rgba(131, 223, 239, 0.1);
+      --surface-hover: rgba(131, 223, 239, 0.16);
+      --surface-active: rgba(131, 223, 239, 0.24);
+      --border-glass: rgba(154, 179, 201, 0.48);
+      --border-strong: rgba(196, 220, 238, 0.7);
+      --line-subtle: rgba(172, 207, 228, 0.22);
+      --text-primary: #edf6ff;
+      --text-secondary: #c5d6e6;
+      --text-muted: #98b1c6;
+      --accent: #83dfef;
+      --accent-rgb: 131, 223, 239;
+      --accent-2: #cbd9e6;
+      --accent-ink: #071b29;
+      --positive: #a0e4c9;
+      --warning: #f3d59e;
+      --danger: #ffb4bf;
+      --glass-blur: blur(16px) saturate(125%);
+      --panel-shadow:
+        inset 0 1px 0 rgba(232, 243, 250, 0.36),
+        inset 0 -1px 0 rgba(131, 223, 239, 0.22),
+        0 10px 24px -8px rgba(4, 12, 21, 0.5);
+      --panel-sheen: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px), linear-gradient(154deg, rgba(222, 237, 249, 0.13) 0%, transparent 38%, rgba(145, 224, 238, 0.08) 100%);
+      --hub-bg: rgba(13, 30, 46, 0.88);
+      --hub-border: rgba(178, 204, 224, 0.62);
+      --hub-shadow:
+        inset 0 1px 0 rgba(236, 245, 252, 0.45),
+        0 24px 56px -12px rgba(4, 12, 21, 0.78);
+      --orb-tint-a: rgba(131, 223, 239, 0.46);
+      --orb-tint-b: rgba(194, 214, 230, 0.4);
+      --orb-core-bg: radial-gradient(circle at 30% 26%, rgba(246, 252, 255, 0.78) 0%, rgba(154, 218, 238, 0.38) 34%, rgba(44, 78, 108, 0.66) 72%, rgba(12, 28, 44, 0.9) 100%);
+      --orb-rim: rgba(212, 234, 248, 0.86);
+      --scene-bg: linear-gradient(155deg, #091725 0%, #152d42 60%, #1e3b53 100%);
+    }
+
+    /* 实色降级（高对比 / 低开销 GPU 模式） */
+    html[data-transparency="solid"] {
+      --surface-glass: var(--surface-solid);
+      --surface-elevated: var(--surface-solid);
+      --hub-bg: var(--surface-solid);
+      --glass-blur: none;
+    }
+
+    /* ==========================================================================
+       3. 全局布局舞台（Twin Studio 数据中台 v3 高还原）
+       ========================================================================== */
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      font-size: var(--font-base);
+      color: var(--text-primary);
+      background: var(--bg-canvas);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      transition: color var(--t-mid) var(--ease-out);
+    }
+
+    /* 背景光学氛围场 */
+    .stage-atmosphere {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: var(--bg-aura-1), var(--bg-aura-2), var(--bg-canvas);
+      transition: background var(--t-slow) var(--ease-out);
+      overflow: hidden;
+    }
+
+    .stage-atmosphere::before {
+      content: "";
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      right: -140px;
+      top: -160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.16) 0%, transparent 66%);
+      filter: blur(24px);
+    }
+
+    .stage-atmosphere::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--line-subtle) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line-subtle) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.24;
+      mask-image: radial-gradient(ellipse 80% 70% at 62% 34%, rgba(0, 0, 0, 0.8), transparent 85%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 62% 34%, rgba(0, 0, 0, 0.8), transparent 85%);
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* 主应用网格骨架 */
+    .platform-shell {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      grid-template-rows: var(--header-h) minmax(0, 1fr) var(--statusbar-h);
+      transition: grid-template-columns var(--t-mid) var(--ease-out), grid-template-rows var(--t-mid) var(--ease-out);
+    }
+
+    .platform-shell.sidebar-collapsed {
+      --sidebar-w: 66px;
+    }
+
+    .platform-shell.immersive-mode {
+      grid-template-columns: 0px minmax(0, 1fr);
+      grid-template-rows: 0px minmax(0, 1fr) var(--statusbar-h);
+    }
+
+    .platform-shell.immersive-mode .v3-header,
+    .platform-shell.immersive-mode .v3-sidebar {
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border: 0;
+      padding: 0;
+    }
+
+    .immersive-exit-pill {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-60px);
+      z-index: 80;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--hub-bg);
+      border: 1px solid var(--hub-border);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      box-shadow: var(--panel-shadow);
+      font-size: 12px;
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform var(--t-mid) var(--ease-out), opacity var(--t-mid) var(--ease-out);
+    }
+
+    .platform-shell.immersive-mode ~ .immersive-exit-pill {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* 顶栏 */
+    .v3-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px 0 0;
+      background: var(--surface-glass);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--border-glass);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      min-width: 0;
+      z-index: 10;
+      transition: height var(--t-mid) var(--ease-out), background var(--t-mid) var(--ease-out);
+    }
+
+    .v3-brand {
+      width: var(--sidebar-w);
+      flex: 0 0 var(--sidebar-w);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      min-width: 0;
+      transition: width var(--t-mid) var(--ease-out), flex-basis var(--t-mid) var(--ease-out);
+    }
+
+    .platform-shell.sidebar-collapsed .v3-brand {
+      justify-content: center;
+      padding: 0 8px;
+    }
+
+    .platform-shell.sidebar-collapsed .v3-brand-word {
+      display: none;
+    }
+
+    .v3-brand-mark {
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: var(--accent-ink);
+      box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .v3-brand-word {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .v3-brand-word strong {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .v3-brand-word span {
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .v3-project-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .v3-project-switcher label {
+      font-size: var(--font-sm);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .glass-select {
+      appearance: none;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-sm);
+      padding: 5px 28px 5px 11px;
+      font-size: var(--font-sm);
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      transition: border-color var(--t-fast), background var(--t-fast);
+    }
+
+    .glass-select:hover {
+      border-color: var(--border-strong);
+      background-color: var(--surface-hover);
+    }
+
+    .glass-select option {
+      background: var(--surface-solid);
+      color: var(--text-primary);
+    }
+
+    .v3-header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: var(--font-xs);
+      font-weight: 600;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .state-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.7);
+    }
+
+    .state-pill.proto-tag {
+      color: var(--accent);
+      border-color: rgba(var(--accent-rgb), 0.36);
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-sm);
+      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-glass);
+    }
+
+    .icon-btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+      font-weight: 600;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.28);
+    }
+
+    .icon-btn.primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .icon-btn.outlined {
+      background: var(--surface-subtle);
+      border-color: var(--border-glass);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.outlined:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* 侧栏 */
+    .v3-sidebar {
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--surface-glass);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-right: 1px solid var(--border-glass);
+      padding: 12px 10px;
+      overflow: hidden;
+      transition: width var(--t-mid) var(--ease-out), padding var(--t-mid) var(--ease-out);
+    }
+
+    .v3-nav-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-glass) transparent;
+    }
+
+    .v3-nav-group {
+      margin-bottom: 12px;
+    }
+
+    .v3-nav-group-label {
+      font-size: var(--font-xs);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 4px 10px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .platform-shell.sidebar-collapsed .v3-nav-group-label {
+      height: 1px;
+      padding: 0;
+      margin: 8px 8px;
+      background: var(--line-subtle);
+      color: transparent;
+    }
+
+    .v3-nav-item {
+      width: 100%;
+      min-height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px;
+      margin: 2px 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-base);
+      text-align: left;
+      transition: all var(--t-fast) var(--ease-out);
+    }
+
+    .v3-nav-item svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      opacity: 0.82;
+    }
+
+    .v3-nav-item span.nav-label {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .v3-nav-item:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .v3-nav-item.active {
+      background: var(--surface-active);
+      border-color: rgba(var(--accent-rgb), 0.38);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .v3-nav-item.active svg {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .v3-nav-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: var(--font-xs);
+      font-weight: 700;
+      background: rgba(255, 110, 130, 0.2);
+      color: var(--danger);
+      border: 1px solid rgba(255, 110, 130, 0.34);
+    }
+
+    .platform-shell.sidebar-collapsed .v3-nav-item {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .platform-shell.sidebar-collapsed .v3-nav-item .nav-label,
+    .platform-shell.sidebar-collapsed .v3-nav-item .v3-nav-badge {
+      display: none;
+    }
+
+    .v3-sidebar-footer {
+      margin-top: 8px;
+      padding: 10px 10px 2px;
+      border-top: 1px solid var(--line-subtle);
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .v3-sidebar-footer strong {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+      font-size: var(--font-sm);
+      margin-bottom: 4px;
+    }
+
+    .platform-shell.sidebar-collapsed .v3-sidebar-footer p,
+    .platform-shell.sidebar-collapsed .v3-sidebar-footer strong span {
+      display: none;
+    }
+
+    .platform-shell.sidebar-collapsed .v3-sidebar-footer strong {
+      justify-content: center;
+    }
+
+    /* 主内容滚动区 */
+    .v3-main {
+      grid-row: 2;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: var(--page-pad-y) var(--page-pad-x) 42px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-glass) transparent;
+      transition: padding var(--t-mid) var(--ease-out);
+    }
+
+    .v3-container {
+      max-width: 1580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--grid-gap);
+      transition: gap var(--t-mid) var(--ease-out);
+    }
+
+    /* 顶部可折叠「悬浮水晶球交互引导提示条」 */
+    .guide-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-glass);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(var(--accent-rgb), 0.36);
+      box-shadow: var(--panel-shadow);
+      overflow: hidden;
+      transition: padding var(--t-mid) var(--ease-out), opacity var(--t-mid);
+    }
+
+    .guide-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.08) 45%, rgba(45, 212, 191, 0.1) 100%);
+      pointer-events: none;
+    }
+
+    .guide-banner.collapsed {
+      display: none;
+    }
+
+    .guide-spark {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #38bdf8, #2dd4bf, #a855f7, #f472b6, #fbbf24, #38bdf8);
+      padding: 2px;
+      display: grid;
+      place-items: center;
+    }
+
+    .guide-spark-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--surface-solid);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .guide-text {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      font-size: var(--font-sm);
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .guide-text strong {
+      color: var(--text-primary);
+      font-weight: 650;
+    }
+
+    .guide-actions {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-chip-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-glass);
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-size: var(--font-xs);
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all var(--t-fast);
+    }
+
+    .mini-chip-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 面包屑与页头 */
+    .v3-page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .v3-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .v3-breadcrumb strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .v3-page-head h1 {
+      margin: 0;
+      font-size: var(--font-h1);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      transition: font-size var(--t-mid) var(--ease-out);
+    }
+
+    .v3-page-head p {
+      margin: 5px 0 0;
+      font-size: var(--font-sm);
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* 光学玻璃卡片通用系统 */
+    .glass-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      background: var(--surface-glass);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-glass);
+      box-shadow: var(--panel-shadow);
+      overflow: hidden;
+      min-width: 0;
+      transition:
+        background var(--t-mid) var(--ease-out),
+        border-color var(--t-mid) var(--ease-out),
+        box-shadow var(--t-mid) var(--ease-out),
+        border-radius var(--t-mid) var(--ease-out);
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--panel-sheen);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(var(--card-pad) * 0.78) var(--card-pad);
+      border-bottom: 1px solid var(--line-subtle);
+      transition: padding var(--t-mid) var(--ease-out);
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: var(--font-h2);
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .card-body {
+      padding: var(--card-pad);
+      transition: padding var(--t-mid) var(--ease-out);
+    }
+
+    .card-meta {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+    }
+
+    /* 栅格布局 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--grid-gap);
+      transition: gap var(--t-mid) var(--ease-out);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: var(--grid-gap);
+      transition: gap var(--t-mid) var(--ease-out);
+    }
+
+    .equal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--grid-gap);
+    }
+
+    .kpi-card {
+      padding: var(--card-pad);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: padding var(--t-mid) var(--ease-out), transform var(--t-fast);
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--font-sm);
+      color: var(--text-secondary);
+    }
+
+    .kpi-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-subtle);
+      color: var(--accent);
+      border: 1px solid var(--border-glass);
+    }
+
+    .kpi-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: var(--font-kpi);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-primary);
+      transition: font-size var(--t-mid) var(--ease-out);
+    }
+
+    .kpi-unit {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+    }
+
+    .kpi-sub {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 状态徽章 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: var(--font-xs);
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge.ok {
+      background: rgba(142, 242, 204, 0.14);
+      color: var(--positive);
+      border-color: rgba(142, 242, 204, 0.32);
+    }
+
+    .badge.warn {
+      background: rgba(255, 217, 138, 0.14);
+      color: var(--warning);
+      border-color: rgba(255, 217, 138, 0.34);
+    }
+
+    .badge.err {
+      background: rgba(255, 158, 170, 0.14);
+      color: var(--danger);
+      border-color: rgba(255, 158, 170, 0.34);
+    }
+
+    .badge.info {
+      background: rgba(var(--accent-rgb), 0.14);
+      color: var(--accent);
+      border-color: rgba(var(--accent-rgb), 0.34);
+    }
+
+    html[data-theme="crystal"] .badge.ok {
+      background: rgba(19, 105, 77, 0.1);
+      border-color: rgba(19, 105, 77, 0.25);
+    }
+
+    html[data-theme="crystal"] .badge.warn {
+      background: rgba(143, 87, 9, 0.1);
+      border-color: rgba(143, 87, 9, 0.25);
+    }
+
+    html[data-theme="crystal"] .badge.err {
+      background: rgba(181, 43, 66, 0.1);
+      border-color: rgba(181, 43, 66, 0.25);
+    }
+
+    /* 三维场景预览舞台（严格遵守 AGENTS.md：变换工具栏置于视口外部上方！） */
+    .viewport-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px var(--card-pad);
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--line-subtle);
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tool-pill {
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--font-xs);
+      font-weight: 600;
+      transition: all var(--t-fast);
+    }
+
+    .tool-pill:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .tool-pill.active {
+      background: var(--surface-active);
+      border-color: rgba(var(--accent-rgb), 0.42);
+      color: var(--accent);
+    }
+
+    .twin-viewport-stage {
+      position: relative;
+      height: 256px;
+      background: var(--scene-bg);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .twin-viewport-stage.tall {
+      height: 410px;
+    }
+
+    .twin-viewport-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viewport-compass {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(8, 22, 36, 0.56);
+      border: 1px solid rgba(190, 232, 255, 0.28);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: #d8f1ff;
+      pointer-events: none;
+    }
+
+    .viewport-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(var(--card-pad) * 0.65) var(--card-pad);
+      border-top: 1px solid var(--line-subtle);
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    /* 大屏预览微缩区与告警列表 */
+    .mini-screen-preview {
+      border-radius: var(--radius-md);
+      padding: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mini-screen-tile {
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini-screen-tile span {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .mini-screen-tile strong {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--line-subtle);
+    }
+
+    .alert-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex: 0 0 9px;
+    }
+
+    .alert-dot.crit {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .alert-dot.warn {
+      background: var(--warning);
+      box-shadow: 0 0 8px var(--warning);
+    }
+
+    .alert-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .alert-body strong {
+      display: block;
+      font-size: var(--font-sm);
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .alert-body p {
+      margin: 0;
+      font-size: var(--font-xs);
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* SVG 趋势图 */
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 8px;
+      font-size: var(--font-xs);
+      color: var(--text-secondary);
+    }
+
+    .chart-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-legend i {
+      width: 14px;
+      height: 2.5px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .trend-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .trend-wrap svg {
+      width: 100%;
+      height: 205px;
+      display: block;
+      overflow: visible;
+    }
+
+    .trend-tooltip {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--hub-bg);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: var(--glass-blur);
+      font-size: var(--font-xs);
+      color: var(--text-primary);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 150ms, transform 150ms;
+    }
+
+    .trend-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 数据表格（行高严格绑定 --row-h） */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.v3-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--font-sm);
+    }
+
+    table.v3-table th {
+      text-align: left;
+      padding: 0 12px;
+      height: calc(var(--row-h) * 0.86);
+      font-size: var(--font-xs);
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      white-space: nowrap;
+      transition: height var(--t-mid) var(--ease-out);
+    }
+
+    table.v3-table td {
+      padding: 0 12px;
+      height: var(--row-h);
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--line-subtle);
+      white-space: nowrap;
+      transition: height var(--t-mid) var(--ease-out), background var(--t-fast);
+    }
+
+    table.v3-table tbody tr:hover td {
+      background: var(--surface-subtle);
+    }
+
+    table.v3-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* 底部状态栏 */
+    .v3-statusbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 16px;
+      background: var(--surface-glass);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-top: 1px solid var(--border-glass);
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      z-index: 10;
+    }
+
+    .v3-statusbar strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .status-group span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 数据流编排图样式 */
+    .flow-diagram-box {
+      padding: 18px;
+      background: var(--scene-bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-glass);
+      overflow-x: auto;
+    }
+
+    .flow-edge-anim {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.4s linear infinite;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    /* ==========================================================================
+       4. 极致惊艳的悬浮水晶小球系统（多层光学 + 五彩呼吸 + 3D 视差 + 尾迹）
+       ========================================================================== */
+
+    /* 全屏拖拽五彩微粒尾迹画布 */
+    #orb-trail-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 950;
+    }
+
+    /* 防误触透明桥接热区 */
+    #orb-hover-bridge {
+      position: fixed;
+      z-index: 960;
+      pointer-events: none;
+      display: none;
+    }
+
+    #orb-hover-bridge.active {
+      pointer-events: auto;
+      display: block;
+    }
+
+    /* 水晶球主锚点容器 */
+    .crystal-orb-anchor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 48px;
+      height: 48px;
+      z-index: 1000;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      will-change: transform;
+    }
+
+    .crystal-orb-anchor.snap-animating {
+      transition: transform 340ms var(--ease-spring);
+    }
+
+    /* 待机微引导胶囊（首次交互后淡出） */
+    .orb-idle-hint {
+      position: absolute;
+      bottom: calc(100% + 14px);
+      right: -4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--hub-bg);
+      border: 1px solid var(--hub-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 22px rgba(2, 12, 24, 0.36);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0.94;
+      transform: translateY(0);
+      transition: opacity 260ms ease, transform 260ms ease;
+    }
+
+    .crystal-orb-anchor[data-quadrant="tl"] .orb-idle-hint,
+    .crystal-orb-anchor[data-quadrant="bl"] .orb-idle-hint {
+      right: auto;
+      left: -4px;
+    }
+
+    .crystal-orb-anchor[data-quadrant="tl"] .orb-idle-hint,
+    .crystal-orb-anchor[data-quadrant="tr"] .orb-idle-hint {
+      bottom: auto;
+      top: calc(100% + 14px);
+    }
+
+    .orb-idle-hint.hidden {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    /* L0 外层五彩斑斓双环呼吸光晕（Aura Bloom） */
+    .orb-aura-outer,
+    .orb-aura-inner {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .orb-aura-outer {
+      width: 90px;
+      height: 90px;
+      margin-left: -45px;
+      margin-top: -45px;
+      background: conic-gradient(
+        from var(--orb-spin),
+        rgba(56, 189, 248, 0.92),
+        rgba(45, 212, 191, 0.88),
+        rgba(52, 211, 153, 0.82),
+        rgba(251, 191, 36, 0.84),
+        rgba(244, 114, 182, 0.9),
+        rgba(168, 85, 247, 0.92),
+        rgba(56, 189, 248, 0.92)
+      );
+      filter: blur(13px) saturate(150%);
+      opacity: calc((0.46 + var(--orb-breath) * 0.36) * var(--orb-intensity));
+      transform: scale(calc(0.84 + var(--orb-breath) * 0.22));
+    }
+
+    .orb-aura-inner {
+      width: 66px;
+      height: 66px;
+      margin-left: -33px;
+      margin-top: -33px;
+      background: conic-gradient(
+        from var(--orb-spin-rev),
+        rgba(114, 236, 255, 0.95),
+        rgba(192, 132, 252, 0.9),
+        rgba(244, 114, 182, 0.88),
+        rgba(253, 224, 71, 0.85),
+        rgba(52, 211, 153, 0.9),
+        rgba(114, 236, 255, 0.95)
+      );
+      filter: blur(6px) saturate(160%);
+      opacity: calc((0.55 + var(--orb-breath) * 0.35) * var(--orb-intensity));
+      transform: scale(calc(0.92 + var(--orb-breath) * 0.14));
+    }
+
+    /* 不同光晕模式的色彩光谱切换 */
+    .crystal-orb-anchor[data-aura="aurora"] .orb-aura-outer {
+      background: conic-gradient(from var(--orb-spin), #22d3ee, #34d399, #818cf8, #c084fc, #2dd4bf, #22d3ee);
+    }
+    .crystal-orb-anchor[data-aura="aurora"] .orb-aura-inner {
+      background: conic-gradient(from var(--orb-spin-rev), #67e8f9, #6ee7b7, #a5b4fc, #67e8f9);
+    }
+
+    .crystal-orb-anchor[data-aura="nebula"] .orb-aura-outer {
+      background: conic-gradient(from var(--orb-spin), #a855f7, #ec4899, #3b82f6, #6366f1, #f472b6, #a855f7);
+    }
+    .crystal-orb-anchor[data-aura="nebula"] .orb-aura-inner {
+      background: conic-gradient(from var(--orb-spin-rev), #e879f9, #60a5fa, #f472b6, #c084fc, #e879f9);
+    }
+
+    .crystal-orb-anchor[data-aura="pulse"] .orb-aura-outer {
+      background: radial-gradient(circle, rgba(56, 239, 210, 0.95) 0%, rgba(56, 189, 248, 0.72) 45%, rgba(168, 85, 247, 0.45) 75%, transparent 100%);
+      transform: scale(calc(0.76 + var(--orb-breath) * 0.42));
+    }
+    .crystal-orb-anchor[data-aura="pulse"] .orb-aura-inner {
+      background: conic-gradient(from var(--orb-spin), #34d399, #38bdf8, #72ecff, #34d399);
+    }
+
+    /* 悬停和钉住时增强光晕 */
+    .crystal-orb-anchor.hovered .orb-aura-outer,
+    .crystal-orb-anchor.pinned .orb-aura-outer {
+      opacity: calc(min(1, (0.64 + var(--orb-breath) * 0.34) * var(--orb-intensity)));
+    }
+
+    /* 球体可点击按钮核心（48px 精致多层光学水晶宝石球壳） */
+    .orb-button {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: grab;
+      perspective: 220px;
+      transform-style: preserve-3d;
+      outline: none;
+    }
+
+    .orb-button:active,
+    .crystal-orb-anchor.dragging .orb-button {
+      cursor: grabbing;
+    }
+
+    .orb-button:focus-visible .orb-sphere {
+      box-shadow: 0 0 0 2.5px var(--accent), 0 0 18px rgba(var(--accent-rgb), 0.75);
+    }
+
+    /* 水晶球本体（应用 3D 视差倾斜 & 拖拽速度形变） */
+    .orb-sphere {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--orb-core-bg);
+      border: 1.5px solid var(--orb-rim);
+      box-shadow:
+        inset 0 1.5px 2.5px rgba(255, 255, 255, 0.92),
+        inset 2px 4px 9px rgba(255, 255, 255, 0.44),
+        inset -4px -6px 12px rgba(4, 18, 36, 0.48),
+        inset 0 -8px 14px -3px var(--orb-tint-a),
+        0 10px 22px -5px rgba(3, 14, 28, 0.62),
+        0 0 0 1px rgba(255, 255, 255, 0.22);
+      transform: rotateX(var(--orb-tilt-y)) rotateY(var(--orb-tilt-x));
+      transition: transform 180ms var(--ease-out), box-shadow 260ms ease, border-color 260ms ease;
+    }
+
+    .crystal-orb-anchor.hovered .orb-sphere,
+    .crystal-orb-anchor.pinned .orb-sphere {
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.98),
+        inset 2.5px 4.5px 10px rgba(255, 255, 255, 0.54),
+        inset -4px -6px 12px rgba(4, 18, 36, 0.42),
+        inset 0 -9px 15px -2px var(--orb-tint-a),
+        0 13px 26px -5px rgba(3, 14, 28, 0.7),
+        0 0 18px rgba(var(--accent-rgb), 0.5);
+    }
+
+    /* L1 棱镜色散旋转内环 */
+    .orb-prism-ring {
+      position: absolute;
+      inset: 1.5px;
+      border-radius: 50%;
+      padding: 2px;
+      background: conic-gradient(
+        from var(--orb-spin),
+        rgba(255, 255, 255, 0.92) 0deg,
+        rgba(56, 189, 248, 0.85) 60deg,
+        rgba(168, 85, 247, 0.82) 130deg,
+        rgba(244, 114, 182, 0.82) 200deg,
+        rgba(251, 191, 36, 0.8) 265deg,
+        rgba(45, 212, 191, 0.88) 320deg,
+        rgba(255, 255, 255, 0.92) 360deg
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.78;
+      pointer-events: none;
+    }
+
+    /* L3 球内流体焦散与微光粒子 Canvas */
+    #orb-inner-canvas {
+      position: absolute;
+      inset: 0;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* L4 顶部弯月镜面高光 + 底部反射焦散光斑（随 3D 视差动态位移） */
+    .orb-specular {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 46% 24% at var(--orb-spec-x) var(--orb-spec-y), rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.34) 48%, transparent 74%),
+        radial-gradient(circle 7px at calc(var(--orb-spec-x) + 18%) calc(var(--orb-spec-y) - 4%), rgba(255, 255, 255, 0.72) 0%, transparent 70%),
+        radial-gradient(ellipse 56% 28% at var(--orb-caustic-x) var(--orb-caustic-y), rgba(138, 248, 255, 0.56) 0%, rgba(196, 152, 255, 0.24) 45%, transparent 78%);
+    }
+
+    /* L5 球心极简光学徽记 */
+    .orb-emblem {
+      position: relative;
+      z-index: 3;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      filter: drop-shadow(0 2px 6px rgba(4, 22, 42, 0.55));
+      transition: transform 320ms var(--ease-spring);
+    }
+
+    html[data-theme="crystal"] .orb-emblem {
+      color: #0e3a5c;
+      filter: drop-shadow(0 1px 4px rgba(255, 255, 255, 0.9));
+    }
+
+    .crystal-orb-anchor.hovered .orb-emblem,
+    .crystal-orb-anchor.pinned .orb-emblem {
+      transform: scale(1.08) rotate(30deg);
+    }
+
+    /* 钉住状态微型水晶光点 */
+    .orb-pin-indicator {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffffff, var(--accent));
+      border: 1.5px solid rgba(6, 22, 38, 0.75);
+      box-shadow: 0 0 8px var(--accent);
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 200ms, transform 240ms var(--ease-spring);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .crystal-orb-anchor.pinned .orb-pin-indicator {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ==========================================================================
+       5. 贴边收纳极简发光水晶侧耳标（防遮挡三维/大屏视口）
+       ========================================================================== */
+    .orb-dock-ear {
+      position: fixed;
+      z-index: 1005;
+      width: 20px;
+      height: 58px;
+      border: 1px solid var(--orb-rim);
+      background: var(--hub-bg);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0;
+      color: var(--accent);
+      box-shadow:
+        0 6px 18px rgba(2, 12, 24, 0.48),
+        0 0 14px rgba(var(--accent-rgb), 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: width 220ms var(--ease-out), transform 220ms var(--ease-out), box-shadow 220ms ease;
+    }
+
+    .orb-dock-ear.visible {
+      display: flex;
+    }
+
+    .orb-dock-ear.side-right {
+      right: 0;
+      border-right: 0;
+      border-radius: 11px 0 0 11px;
+    }
+
+    .orb-dock-ear.side-left {
+      left: 0;
+      border-left: 0;
+      border-radius: 0 11px 11px 0;
+    }
+
+    .orb-dock-ear:hover {
+      width: 28px;
+      box-shadow:
+        0 8px 22px rgba(2, 12, 24, 0.56),
+        0 0 20px rgba(var(--accent-rgb), 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .orb-dock-ear-glow {
+      width: 4px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8, #a855f7, #f472b6, #2dd4bf);
+      box-shadow: 0 0 9px rgba(114, 236, 255, 0.75);
+    }
+
+    /* ==========================================================================
+       6. 外围快捷星环微按钮（智能避障分布，绝不溢出视口）
+       ========================================================================== */
+    .orb-satellite {
+      position: fixed;
+      z-index: 990;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--hub-border);
+      background: var(--hub-bg);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 6px 16px rgba(2, 12, 24, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.45);
+      transition:
+        opacity 220ms var(--ease-out),
+        transform 280ms var(--ease-spring),
+        border-color 160ms,
+        color 160ms,
+        background 160ms;
+    }
+
+    .orb-satellite.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .orb-satellite:hover {
+      transform: scale(1.12);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 15px rgba(var(--accent-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .orb-satellite.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    .orb-satellite svg {
+      width: 13.5px;
+      height: 13.5px;
+    }
+
+    /* ==========================================================================
+       7. 液态玻璃多功能控制浮岛（四象限智能防溢出展开）
+       ========================================================================== */
+    .orb-hub-panel {
+      position: fixed;
+      z-index: 985;
+      width: 356px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-glass) transparent;
+      border-radius: 22px;
+      background: var(--hub-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--hub-border);
+      box-shadow: var(--hub-shadow);
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.92) translateY(8px);
+      transition:
+        opacity 220ms var(--ease-out),
+        transform 280ms var(--ease-spring),
+        background var(--t-mid),
+        border-color var(--t-mid);
+    }
+
+    .orb-hub-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--panel-sheen);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-hub-panel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+    }
+
+    .orb-hub-inner {
+      position: relative;
+      z-index: 1;
+      padding: 13px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .hub-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hub-mini-orb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      flex: 0 0 20px;
+      background: conic-gradient(from var(--orb-spin), #38bdf8, #2dd4bf, #a855f7, #f472b6, #fbbf24, #38bdf8);
+      box-shadow: 0 0 12px rgba(114, 236, 255, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    }
+
+    .hub-title-wrap strong {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .hub-quad-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line-subtle);
+      color: var(--text-muted);
+    }
+
+    .hub-head-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hub-icon-btn {
+      width: 27px;
+      height: 27px;
+      border-radius: 8px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      transition: all var(--t-fast);
+    }
+
+    .hub-icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .hub-icon-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+      border-color: transparent;
+    }
+
+    .hub-icon-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* 控制区标题 */
+    .hub-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hub-sec-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .hub-sec-label span.sub {
+      font-weight: 500;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* 页面样式（密度）3 段胶囊 */
+    .density-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line-subtle);
+    }
+
+    .seg-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all var(--t-fast);
+    }
+
+    .seg-btn strong {
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+
+    .seg-btn small {
+      font-size: 9.5px;
+      opacity: 0.78;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+      background: var(--surface-hover);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+      box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.34);
+    }
+
+    .seg-btn.active small {
+      opacity: 0.9;
+    }
+
+    /* 样式主题 2x3 光学色板网格 */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .theme-tile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      text-align: left;
+      transition: all var(--t-fast);
+    }
+
+    .theme-tile:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .theme-tile.active {
+      border-color: var(--accent);
+      background: var(--surface-active);
+      box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 4px 12px rgba(var(--accent-rgb), 0.16);
+    }
+
+    .theme-swatch {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.55);
+    }
+
+    .theme-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .theme-info strong {
+      font-size: 11.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .theme-info small {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* 光晕特效实验室（模式 + 滑块 + 动效开关） */
+    .aura-modes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .aura-pill {
+      padding: 5px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+      transition: all var(--t-fast);
+    }
+
+    .aura-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .aura-pill.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line-subtle);
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .slider-item input[type="range"] {
+      width: 100%;
+      height: 4px;
+      margin: 4px 0 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .toggle-chip {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      transition: all var(--t-fast);
+    }
+
+    .toggle-chip:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .toggle-chip[aria-pressed="true"] {
+      background: rgba(var(--accent-rgb), 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 快捷命令搜索框 */
+    .hub-search-box {
+      position: relative;
+    }
+
+    .hub-search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 64px 0 30px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      text-overflow: ellipsis;
+      transition: border-color var(--t-fast), background var(--t-fast);
+    }
+
+    .hub-search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .hub-search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .hub-search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .hub-kbd {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-elevated);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .hub-search-results {
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 5px;
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-glass);
+    }
+
+    .hub-search-results.open {
+      display: flex;
+    }
+
+    .search-res-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 11px;
+      text-align: left;
+    }
+
+    .search-res-item:hover {
+      background: var(--surface-active);
+      color: var(--accent);
+    }
+
+    .search-res-item small {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    /* 6 大代表视图直达网格 */
+    .quick-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .quick-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 5px;
+      border-radius: 9px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all var(--t-fast);
+    }
+
+    .quick-nav-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background: var(--surface-hover);
+    }
+
+    .quick-nav-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+
+    /* 健康脉搏微监控胶囊（诚实标注原型演示数据） */
+    .health-pulse-box {
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .health-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    .health-honest-tag {
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.12);
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .health-dots {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .health-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+      border-radius: 7px;
+      background: var(--surface-glass);
+      border: 1px solid var(--line-subtle);
+      font-size: 9.5px;
+      color: var(--text-secondary);
+    }
+
+    .health-node i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .health-node i.ok { background: var(--positive); box-shadow: 0 0 6px var(--positive); }
+    .health-node i.warn { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+    .health-node i.err { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+    /* 底部实用操作条 */
+    .hub-footer-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      padding-top: 2px;
+    }
+
+    .hub-foot-btn {
+      padding: 6px 6px;
+      border-radius: 9px;
+      border: 1px solid var(--line-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all var(--t-fast);
+    }
+
+    .hub-foot-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .hub-foot-btn.active {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 光学微提示 Toast */
+    .proto-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 42px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 1200;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--hub-bg);
+      border: 1px solid var(--hub-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--hub-shadow);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 240ms var(--ease-out);
+    }
+
+    .proto-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .proto-toast .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    /* 减弱动效模式（无障碍 & 省电） */
+    html[data-motion="reduced"] *,
+    html[data-motion="reduced"] *::before,
+    html[data-motion="reduced"] *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    html[data-motion="reduced"] .orb-aura-outer {
+      transform: scale(0.95) !important;
+    }
+
+    html[data-motion="reduced"] .orb-aura-inner {
+      transform: scale(0.98) !important;
+    }
+
+    /* 响应式保障 */
+    @media (max-width: 1180px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .split-grid,
+      .equal-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景光学氛围场 -->
+  <div class="stage-atmosphere" aria-hidden="true"></div>
+
+  <!-- 全屏拖拽五彩微粒尾迹画布 -->
+  <canvas id="orb-trail-canvas" aria-hidden="true"></canvas>
+
+  <!-- Twin Studio 数据中台 v3 舞台界面 -->
+  <div id="platform-shell" class="platform-shell">
+    <!-- 顶栏 -->
+    <header class="v3-header" id="v3-header">
+      <div class="v3-brand">
+        <span class="v3-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <polyline points="3 7 12 12 21 7"></polyline>
+            <line x1="12" y1="22" x2="12" y2="12"></line>
+          </svg>
+        </span>
+        <div class="v3-brand-word">
+          <strong>Twin Studio</strong>
+          <span>Go 数字孪生数据中台</span>
+        </div>
+      </div>
+
+      <div class="v3-project-switcher">
+        <label for="project-select">当前项目</label>
+        <select id="project-select" class="glass-select" aria-label="切换当前演示项目">
+          <option value="north">北区智能制造园 · NORTH-FACTORY</option>
+          <option value="water">城市供水调度中心 · CITY-WATER</option>
+          <option value="energy">分布式储能站 · ENERGY-PARK</option>
+        </select>
+      </div>
+
+      <div class="v3-header-right">
+        <span class="state-pill proto-tag">UI 设计预览 v3 · 悬浮水晶球原型</span>
+        <span class="state-pill" id="header-style-badge">
+          <span class="dot"></span>
+          <span id="header-style-text">幽蓝液态水滴 · 中等密度</span>
+        </span>
+        <button type="button" class="icon-btn outlined" id="header-search-trigger" title="打开水晶球快捷命令搜索 (Ctrl+K)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg>
+          <span>快捷搜索</span>
+        </button>
+        <button type="button" class="icon-btn outlined" id="header-guide-toggle" title="显示或隐藏交互引导提示条">
+          <span>体验引导</span>
+        </button>
+        <span class="state-pill">管理员预览</span>
+      </div>
+    </header>
+
+    <!-- 左侧 v3 20 模块完整分组导航 -->
+    <aside class="v3-sidebar" id="v3-sidebar" aria-label="数据中台主导航">
+      <nav class="v3-nav-scroll" id="v3-nav-list"></nav>
+      <div class="v3-sidebar-footer">
+        <strong>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="1"></circle></svg>
+          <span>原型演示数据</span>
+        </strong>
+        <p>未连接真实后端。用于审阅悬浮水晶小球交互、动态光晕与多主题密度联动。</p>
+      </div>
+    </aside>
+
+    <!-- 主内容舞台 -->
+    <main class="v3-main" id="v3-main">
+      <div class="v3-container">
+        <!-- 可折叠交互体验引导条 -->
+        <section class="guide-banner" id="guide-banner" aria-label="交互体验引导">
+          <div class="guide-spark" aria-hidden="true">
+            <div class="guide-spark-inner">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9z"></path></svg>
+            </div>
+          </div>
+          <div class="guide-text">
+            <strong>悬浮水晶小球交互指南：</strong>
+            鼠标<strong>悬停</strong>右下角五彩呼吸水晶球展开控制浮岛，实时切换<strong>紧凑 / 中等 / 大</strong>页面密度与<strong>幽蓝液态水滴 / 水晶玻璃 / 极光青玻</strong>等 6 套主题；<strong>按住拖动</strong>至屏幕任意角落体验边缘磁吸与防溢出四象限翻转；<strong>点击</strong>可钉住面板，<strong>双击</strong>贴边收纳防遮挡。
+          </div>
+          <div class="guide-actions">
+            <button type="button" class="mini-chip-btn" id="guide-open-orb">展开水晶中枢</button>
+            <button type="button" class="mini-chip-btn" id="guide-compare-crystal">一键对比水晶玻璃</button>
+            <button type="button" class="mini-chip-btn" id="guide-dismiss" aria-label="收起提示条">收起</button>
+          </div>
+        </section>
+
+        <!-- 动态渲染的 v3 页面主区域 -->
+        <div id="v3-page-content"></div>
+      </div>
+    </main>
+
+    <!-- 底部状态条 -->
+    <footer class="v3-statusbar">
+      <div class="status-group">
+        <span><strong id="status-project-name">北区智能制造园</strong> / 原型演示数据 · 未连接真实后端</span>
+        <span>免费开源方案 (MySQL / Kafka / MQTT v5) | 5,000 台 × 5ms 为待验证目标</span>
+      </div>
+      <div class="status-group">
+        <span id="status-orb-telemetry" class="mono">水晶球待机 · 坐标 (1336, 782) · 象限 BR</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 沉浸全屏退出浮标 -->
+  <div class="immersive-exit-pill" role="status">
+    <span>当前处于沉浸全屏视野（可通过悬浮水晶球操作或退出）</span>
+    <button type="button" class="mini-chip-btn" id="btn-exit-immersive">退出沉浸</button>
+  </div>
+
+  <!-- 透明防误触桥接热区 -->
+  <div id="orb-hover-bridge" aria-hidden="true"></div>
+
+  <!-- 外围 4 颗快捷星环微按钮 -->
+  <button type="button" class="orb-satellite" id="sat-pin" data-sat="pin" title="钉住 / 取消钉住控制浮岛" aria-label="钉住或取消钉住控制浮岛">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
+  </button>
+  <button type="button" class="orb-satellite" id="sat-dock" data-sat="dock" title="贴边收纳为极简发光侧耳标" aria-label="贴边收纳为极简侧耳标">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="15" y1="4" x2="15" y2="20"></line><polyline points="9 9 12 12 9 15"></polyline></svg>
+  </button>
+  <button type="button" class="orb-satellite" id="sat-sidebar" data-sat="sidebar" title="折叠 / 展开左侧导航栏" aria-label="折叠或展开左侧导航栏">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="9" y1="4" x2="9" y2="20"></line></svg>
+  </button>
+  <button type="button" class="orb-satellite" id="sat-reset" data-sat="reset" title="一键重置水晶球位置与默认样式" aria-label="一键重置水晶球位置与默认样式">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+  </button>
+
+  <!-- 液态玻璃多功能控制浮岛 -->
+  <section
+    id="orb-hub-panel"
+    class="orb-hub-panel"
+    role="dialog"
+    aria-label="悬浮水晶小球多功能控制浮岛"
+    aria-hidden="true"
+  >
+    <div class="orb-hub-inner">
+      <!-- 浮岛头部 -->
+      <div class="hub-header">
+        <div class="hub-title-wrap">
+          <span class="hub-mini-orb" aria-hidden="true"></span>
+          <strong>水晶空间中枢</strong>
+          <span class="hub-quad-tag" id="hub-quad-tag">BR · 智能展开</span>
+        </div>
+        <div class="hub-head-btns">
+          <button type="button" class="hub-icon-btn" id="hub-pin-btn" title="钉住 / 解锁控制浮岛" aria-pressed="false" aria-label="钉住控制浮岛">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>
+          </button>
+          <button type="button" class="hub-icon-btn" id="hub-dock-btn" title="贴边收纳为极简水晶侧耳标" aria-label="贴边收纳">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="15" y1="4" x2="15" y2="20"></line><polyline points="9 9 12 12 9 15"></polyline></svg>
+          </button>
+          <button type="button" class="hub-icon-btn" id="hub-close-btn" title="收起控制浮岛 (Esc)" aria-label="收起控制浮岛">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. 页面样式（密度） -->
+      <div class="hub-section">
+        <div class="hub-sec-label">
+          <span>页面样式（布局密度）</span>
+          <span class="sub" id="density-metrics-label">216px · 13px · 行高44px</span>
+        </div>
+        <div class="density-segmented" role="radiogroup" aria-label="页面样式密度">
+          <button type="button" class="seg-btn" data-density-opt="compact" aria-pressed="false">
+            <strong>紧凑</strong>
+            <small>高信息密度</small>
+          </button>
+          <button type="button" class="seg-btn active" data-density-opt="medium" aria-pressed="true">
+            <strong>中等</strong>
+            <small>v3 标准基准</small>
+          </button>
+          <button type="button" class="seg-btn" data-density-opt="large" aria-pressed="false">
+            <strong>大</strong>
+            <small>宽舒大屏阅读</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 样式主题（6 套光学材质） -->
+      <div class="hub-section">
+        <div class="hub-sec-label">
+          <span>样式主题（光学材质）</span>
+          <span class="sub" id="theme-scheme-label">深色液态折射</span>
+        </div>
+        <div class="theme-grid" id="theme-grid">
+          <button type="button" class="theme-tile active" data-theme-opt="droplet" aria-pressed="true">
+            <span class="theme-swatch" style="background:radial-gradient(circle at 28% 24%, #ffffff 0%, #8cf6ff 42%, #112c40 100%)"></span>
+            <span class="theme-info"><strong>幽蓝液态水滴</strong><small>深海液滴 · 焦散</small></span>
+          </button>
+          <button type="button" class="theme-tile" data-theme-opt="crystal" aria-pressed="false">
+            <span class="theme-swatch" style="background:linear-gradient(135deg, #ffffff 0%, #d4ecfb 58%, #98c7e8 100%)"></span>
+            <span class="theme-info"><strong>水晶玻璃</strong><small>晶透白玻 · 浅色</small></span>
+          </button>
+          <button type="button" class="theme-tile" data-theme-opt="aurora" aria-pressed="false">
+            <span class="theme-swatch" style="background:linear-gradient(135deg, #44306e, #b5a2ff, #7ce8de)"></span>
+            <span class="theme-info"><strong>极光青玻</strong><small>虹彩透镜 · 流动</small></span>
+          </button>
+          <button type="button" class="theme-tile" data-theme-opt="obsidian" aria-pressed="false">
+            <span class="theme-swatch" style="background:linear-gradient(135deg, #071521, #1e4b66, #76d5f7)"></span>
+            <span class="theme-info"><strong>曜石黑玻</strong><small>蓝黑烟晶 · 克制</small></span>
+          </button>
+          <button type="button" class="theme-tile" data-theme-opt="champagne" aria-pressed="false">
+            <span class="theme-swatch" style="background:linear-gradient(135deg, #302921, #9e7e4f, #e0be83)"></span>
+            <span class="theme-info"><strong>暖金香槟</strong><small>暖晶切边 · 鎏金</small></span>
+          </button>
+          <button type="button" class="theme-tile" data-theme-opt="titanium" aria-pressed="false">
+            <span class="theme-swatch" style="background:linear-gradient(135deg, #cbd9e6, #4a6278 32%, #11283d 68%, #83dae9)"></span>
+            <span class="theme-info"><strong>钛空冰蓝</strong><small>拉丝钛银 · 镶边</small></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. 光晕特效与视觉实验室 -->
+      <div class="hub-section">
+        <div class="hub-sec-label">
+          <span>光晕呼吸特效 &amp; 视觉控制</span>
+          <span class="sub" id="aura-mode-label">五彩虹彩呼吸</span>
+        </div>
+        <div class="aura-modes" role="radiogroup" aria-label="光晕特效模式">
+          <button type="button" class="aura-pill active" data-aura-opt="rainbow" aria-pressed="true">五彩虹彩</button>
+          <button type="button" class="aura-pill" data-aura-opt="aurora" aria-pressed="false">极光流光</button>
+          <button type="button" class="aura-pill" data-aura-opt="nebula" aria-pressed="false">液态星云</button>
+          <button type="button" class="aura-pill" data-aura-opt="pulse" aria-pressed="false">状态脉搏</button>
+        </div>
+        <div class="slider-grid">
+          <div class="slider-item">
+            <label for="slider-intensity"><span>光晕强度</span><span id="val-intensity" class="mono">100%</span></label>
+            <input type="range" id="slider-intensity" min="25" max="150" step="5" value="100" />
+          </div>
+          <div class="slider-item">
+            <label for="slider-speed"><span>呼吸速度</span><span id="val-speed" class="mono">1.0x</span></label>
+            <input type="range" id="slider-speed" min="40" max="200" step="10" value="100" />
+          </div>
+        </div>
+        <div class="toggle-row">
+          <button type="button" class="toggle-chip" id="toggle-reduced-motion" aria-pressed="false">减弱动效</button>
+          <button type="button" class="toggle-chip" id="toggle-solid-mode" aria-pressed="false">实色降级</button>
+          <button type="button" class="toggle-chip" id="toggle-snap" aria-pressed="true">边缘磁吸</button>
+        </div>
+      </div>
+
+      <!-- 4. 中台快捷扩展中枢 -->
+      <div class="hub-section">
+        <div class="hub-sec-label">
+          <span>快捷直达 &amp; 命令检索</span>
+          <span class="sub">v3 20 模块</span>
+        </div>
+        <div class="hub-search-box">
+          <svg class="hub-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="hub-search-input" class="hub-search-input" placeholder="检索模块或设备，如：场景 / PUMP-003" aria-label="快捷命令搜索" />
+          <span class="hub-kbd">Ctrl+K</span>
+          <div class="hub-search-results" id="hub-search-results"></div>
+        </div>
+        <div class="quick-nav-grid" id="quick-nav-grid">
+          <button type="button" class="quick-nav-btn active" data-nav-opt="overview">项目工作台</button>
+          <button type="button" class="quick-nav-btn" data-nav-opt="editor">孪生场景编辑</button>
+          <button type="button" class="quick-nav-btn" data-nav-opt="screens">大屏管理</button>
+          <button type="button" class="quick-nav-btn" data-nav-opt="devices">设备接入</button>
+          <button type="button" class="quick-nav-btn" data-nav-opt="flows">数据编排</button>
+          <button type="button" class="quick-nav-btn" data-nav-opt="storage">存储与清理</button>
+        </div>
+      </div>
+
+      <!-- 5. 中台健康脉搏微胶囊（数据诚实声明） -->
+      <div class="health-pulse-box">
+        <div class="health-head">
+          <span>中台运行脉搏微览</span>
+          <span class="health-honest-tag">原型演示数据 · 未连接真实后端</span>
+        </div>
+        <div class="health-dots">
+          <div class="health-node"><i class="ok"></i><span>API</span></div>
+          <div class="health-node"><i class="ok"></i><span>MQTT</span></div>
+          <div class="health-node"><i class="ok"></i><span>Kafka</span></div>
+          <div class="health-node"><i class="ok"></i><span>MySQL</span></div>
+          <div class="health-node"><i class="warn"></i><span>告警 2</span></div>
+        </div>
+      </div>
+
+      <!-- 6. 实用空间工具条 -->
+      <div class="hub-footer-actions">
+        <button type="button" class="hub-foot-btn" id="btn-toggle-sidebar" aria-pressed="false">折叠侧栏</button>
+        <button type="button" class="hub-foot-btn" id="btn-toggle-immersive" aria-pressed="false">沉浸全屏</button>
+        <button type="button" class="hub-foot-btn" id="btn-reset-all">重置样式位置</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 悬浮水晶小球本体 -->
+  <div id="crystal-orb" class="crystal-orb-anchor" data-aura="rainbow" data-quadrant="br">
+    <div class="orb-idle-hint" id="orb-idle-hint">悬停展开 · 按住拖动</div>
+    <div class="orb-aura-outer" aria-hidden="true"></div>
+    <div class="orb-aura-inner" aria-hidden="true"></div>
+    <button
+      type="button"
+      id="orb-button"
+      class="orb-button"
+      aria-label="悬浮水晶小球多功能中枢：悬停展开控制面板，点击钉住，按住拖动位置，双击贴边收纳"
+      aria-expanded="false"
+      aria-controls="orb-hub-panel"
+    >
+      <div class="orb-sphere" id="orb-sphere">
+        <canvas id="orb-inner-canvas" width="96" height="96" aria-hidden="true"></canvas>
+        <div class="orb-prism-ring" aria-hidden="true"></div>
+        <div class="orb-specular" aria-hidden="true"></div>
+        <div class="orb-emblem" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="19" height="19" fill="none">
+            <polygon points="16 3.5 26.8 9.8 26.8 22.2 16 28.5 5.2 22.2 5.2 9.8" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" opacity="0.92"></polygon>
+            <polygon points="16 8.5 22.4 16 16 23.5 9.6 16" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></polygon>
+            <circle cx="16" cy="16" r="2.3" fill="currentColor"></circle>
+          </svg>
+        </div>
+      </div>
+      <span class="orb-pin-indicator" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <!-- 贴边收纳极简发光水晶侧耳标 -->
+  <button type="button" id="orb-dock-ear" class="orb-dock-ear side-right" title="点击或悬停展开悬浮水晶球" aria-label="恢复悬浮水晶球">
+    <span class="orb-dock-ear-glow" aria-hidden="true"></span>
+  </button>
+
+  <!-- 底部操作微提示 Toast -->
+  <div id="proto-toast" class="proto-toast" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="proto-toast-text">已就绪</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. 常量定义与 v3 权威演示数据（对齐 design/platform-v3/src/seed.ts 与 SPEC）
+         ======================================================================== */
+      const STORAGE_KEY = 'twin-studio.platform-orb.v1';
+      const ORB_SIZE = 48;
+      const SAFE_MARGIN = 14;
+      const SNAP_THRESHOLD = 78;
+      const DRAG_THRESHOLD = 5;
+
+      const THEME_META = {
+        droplet:   { name: '幽蓝液态水滴', scheme: '深色液态折射 · 默认', palette: ['#72ecff', '#38bdf8', '#a855f7', '#2dd4bf'] },
+        crystal:   { name: '水晶玻璃',     scheme: '浅色高光白玻 · Glacier', palette: ['#2878bd', '#38bdf8', '#a78bfa', '#34d399'] },
+        aurora:    { name: '极光青玻',     scheme: '深色虹彩透镜 · Aurora', palette: ['#7ce8de', '#bcacff', '#f472b6', '#38bdf8'] },
+        obsidian:  { name: '曜石黑玻',     scheme: '深海烟晶工业 · Obsidian', palette: ['#76d5f7', '#38bdf8', '#818cf8', '#2dd4bf'] },
+        champagne: { name: '暖金香槟',     scheme: '深棕鎏金切边 · Champagne', palette: ['#e0be83', '#fbbf24', '#f472b6', '#67e8f9'] },
+        titanium:  { name: '钛空冰蓝',     scheme: '拉丝钛银镶边 · Titanium', palette: ['#83dfef', '#cbd9e6', '#60a5fa', '#a78bfa'] },
+      };
+
+      const DENSITY_META = {
+        compact: { name: '紧凑', metrics: '侧栏188px · 12px · 行高34px' },
+        medium:  { name: '中等', metrics: '侧栏216px · 13px · 行高44px' },
+        large:   { name: '大',   metrics: '侧栏248px · 15px · 行高56px' },
+      };
+
+      const AURA_META = {
+        rainbow: { name: '五彩虹彩呼吸', colors: ['#38bdf8', '#2dd4bf', '#a855f7', '#f472b6', '#fbbf24', '#34d399'] },
+        aurora:  { name: '极光流光',     colors: ['#22d3ee', '#34d399', '#818cf8', '#c084fc', '#2dd4bf', '#67e8f9'] },
+        nebula:  { name: '液态星云',     colors: ['#a855f7', '#ec4899', '#3b82f6', '#e879f9', '#6366f1', '#f472b6'] },
+        pulse:   { name: '状态脉搏',     colors: ['#34d399', '#38bdf8', '#72ecff', '#2dd4bf', '#60a5fa', '#a7f3d0'] },
+      };
+
+      /* v3 完整 20 模块清单（源自 design/platform-v3/src/App.tsx） */
+      const V3_NAV_GROUPS = [
+        {
+          label: '入口预览',
+          items: [
+            { id: 'login', title: '登录入口预览', icon: 'shield' },
+          ],
+        },
+        {
+          label: '工作空间',
+          items: [
+            { id: 'overview', title: '项目工作台', icon: 'grid' },
+            { id: 'projects', title: '项目与场景', icon: 'folder' },
+            { id: 'assets', title: '资源中心', icon: 'box' },
+            { id: 'scripts', title: '脚本管理', icon: 'code' },
+          ],
+        },
+        {
+          label: '数据接入与处理',
+          items: [
+            { id: 'devices', title: '设备接入', icon: 'cpu' },
+            { id: 'sources', title: '数据源', icon: 'plug' },
+            { id: 'flows', title: '数据编排', icon: 'flow' },
+            { id: 'datasets', title: '结果数据集', icon: 'db' },
+          ],
+        },
+        {
+          label: '孪生应用',
+          items: [
+            { id: 'editor', title: '孪生场景编辑', icon: 'cube' },
+            { id: 'screens', title: '大屏管理', icon: 'screen' },
+            { id: 'publish', title: '发布中心', icon: 'rocket' },
+            { id: 'live', title: '实时运行', icon: 'play' },
+            { id: 'history', title: '历史回放', icon: 'clock' },
+          ],
+        },
+        {
+          label: '运营与治理',
+          items: [
+            { id: 'alerts', title: '告警中心', icon: 'alert', badge: '2' },
+            { id: 'logs', title: '运行与审计', icon: 'list' },
+            { id: 'storage', title: '存储管理', icon: 'hdd' },
+            { id: 'cleanup', title: '日志清理', icon: 'broom' },
+            { id: 'access', title: '成员与权限', icon: 'users' },
+            { id: 'settings', title: '系统设置', icon: 'sliders' },
+          ],
+        },
+      ];
+
+      const ALL_NAV_ITEMS = V3_NAV_GROUPS.flatMap(g => g.items.map(item => ({ ...item, group: g.label })));
+
+      const PROJECTS = {
+        north: {
+          name: '北区智能制造园', code: 'NORTH-FACTORY', scene: '循环水泵房', rev: 12,
+          devices: 8, alerts: 2, flows: 3, releases: 4,
+          desc: '从设备遥测到三维运行，串联循环水泵房、数据编排流与液态玻璃大屏。',
+        },
+        water: {
+          name: '城市供水调度中心', code: 'CITY-WATER', scene: '东部供水站', rev: 5,
+          devices: 6, alerts: 1, flows: 2, releases: 2,
+          desc: '供水泵站、压力监测与异常追踪的全流程演示工作空间。',
+        },
+        energy: {
+          name: '分布式储能站', code: 'ENERGY-PARK', scene: '储能站总览', rev: 8,
+          devices: 10, alerts: 0, flows: 4, releases: 3,
+          desc: '储能簇遥测采集、温控策略编排与液态玻璃运行大屏演示。',
+        },
+      };
+
+      const DEMO_DEVICES = [
+        { code: 'PUMP-001', name: '循环泵 01', type: '离心泵', status: 'online', temp: '36.8°C', vib: '1.41 mm/s', rpm: '1458', topic: 'v1/devices/pump-001/telemetry', updated: '刚刚（演示）' },
+        { code: 'PUMP-002', name: '循环泵 02', type: '离心泵', status: 'online', temp: '38.5°C', vib: '1.62 mm/s', rpm: '1466', topic: 'v1/devices/pump-002/telemetry', updated: '刚刚（演示）' },
+        { code: 'PUMP-003', name: '循环泵 03', type: '离心泵', status: 'warning', temp: '83.4°C', vib: '5.80 mm/s', rpm: '1474', topic: 'v1/devices/pump-003/telemetry', updated: '3 分钟前（演示）' },
+        { code: 'PUMP-004', name: '循环泵 04', type: '离心泵', status: 'online', temp: '41.2°C', vib: '1.83 mm/s', rpm: '1482', topic: 'v1/devices/pump-004/telemetry', updated: '刚刚（演示）' },
+        { code: 'PUMP-005', name: '监测点 05', type: '温振传感器', status: 'online', temp: '39.4°C', vib: '1.55 mm/s', rpm: '—', topic: 'v1/devices/pump-005/telemetry', updated: '刚刚（演示）' },
+        { code: 'PUMP-006', name: '监测点 06', type: '温振传感器', status: 'online', temp: '42.1°C', vib: '1.78 mm/s', rpm: '—', topic: 'v1/devices/pump-006/telemetry', updated: '1 分钟前（演示）' },
+        { code: 'PUMP-007', name: '监测点 07', type: '温振传感器', status: 'offline', temp: '过期(18m)', vib: '缺失', rpm: '—', topic: 'v1/devices/pump-007/telemetry', updated: '18 分钟前（中断）' },
+        { code: 'PUMP-008', name: '监测点 08', type: '温振传感器', status: 'online', temp: '40.6°C', vib: '1.68 mm/s', rpm: '—', topic: 'v1/devices/pump-008/telemetry', updated: '刚刚（演示）' },
+      ];
+
+      const DEMO_FLOW_RUNS = [
+        { flow: '泵站遥测标准化', status: 'ok', statusText: '成功', io: '8 / 8 条', ms: '126 ms', time: '3 分钟前', version: 'v2' },
+        { flow: '温度越限告警分流', status: 'warn', statusText: '触发告警', io: '8 / 1 条', ms: '84 ms', time: '3 分钟前', version: 'v4' },
+        { flow: '设备资产台账同步', status: 'ok', statusText: '成功', io: '12 / 12 条', ms: '214 ms', time: '16 分钟前', version: 'v1' },
+        { flow: '泵站遥测标准化', status: 'err', statusText: '已隔离异常', io: '8 / 7 条', ms: '72 ms', time: '84 分钟前', version: 'v2' },
+      ];
+
+      const TREND_POINTS = [
+        { t: '09:00', recv: 940, proc: 918 },
+        { t: '09:05', recv: 1020, proc: 998 },
+        { t: '09:10', recv: 1150, proc: 1126 },
+        { t: '09:15', recv: 1085, proc: 1068 },
+        { t: '09:20', recv: 1210, proc: 1192 },
+        { t: '09:25', recv: 1315, proc: 1288 },
+        { t: '09:30', recv: 1260, proc: 1244 },
+        { t: '09:35', recv: 1380, proc: 1362 },
+        { t: '09:40', recv: 1450, proc: 1426 },
+        { t: '09:45', recv: 1395, proc: 1378 },
+        { t: '09:50', recv: 1510, proc: 1492 },
+        { t: '09:55', recv: 1488, proc: 1470 },
+      ];
+
+      function iconSvg(name) {
+        const map = {
+          grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+          folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+          box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 8.2L12 13l8.7-4.8"/><line x1="12" y1="22" x2="12" y2="13"/></svg>',
+          code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+          cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+          plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a6 6 0 0 1-12 0V8z"/></svg>',
+          flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M9 6h6M6 9v5a4 4 0 0 0 4 4h5"/></svg>',
+          db: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+          cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 22 7.5 22 16.5 12 22 2 16.5 2 7.5 12 2"/><polyline points="2 7.5 12 13 22 7.5"/><line x1="12" y1="22" x2="12" y2="13"/></svg>',
+          screen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+          rocket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>',
+          play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>',
+          clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+          alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.8"/></svg>',
+          list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+          hdd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7" cy="17" r="0.8"/><circle cx="11" cy="17" r="0.8"/></svg>',
+          broom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 3l-7 7"/><path d="M4 20l5-1 8-8-4-4-8 8z"/></svg>',
+          users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 10 0v1"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20v-1a4 4 0 0 1 6 0v1"/></svg>',
+          sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>',
+          shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2l8 4v6c0 5-3.4 9.2-8 10-4.6-.8-8-5-8-10V6z"/></svg>',
+        };
+        return map[name] || map.grid;
+      }
+
+      /* ========================================================================
+         2. 应用与水晶球状态管理（持久化到 twin-studio.platform-orb.v1）
+         ======================================================================== */
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function getDefaultPosition() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        return {
+          x: Math.max(SAFE_MARGIN, vw - ORB_SIZE - 38),
+          y: Math.max(SAFE_MARGIN, vh - ORB_SIZE - 54),
+        };
+      }
+
+      function createDefaultState() {
+        const pos = getDefaultPosition();
+        return {
+          theme: 'droplet',
+          density: 'medium',
+          auraMode: 'rainbow',
+          auraIntensity: 100,
+          auraSpeed: 100,
+          reducedMotion: Boolean(prefersReduced),
+          transparency: 'glass',
+          snapEnabled: true,
+          docked: false,
+          dockSide: 'right',
+          sidebarCollapsed: false,
+          immersive: false,
+          guideDismissed: false,
+          activeView: 'overview',
+          projectId: 'north',
+          x: pos.x,
+          y: pos.y,
+        };
+      }
+
+      function loadState() {
+        const base = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (THEME_META[parsed.theme]) base.theme = parsed.theme;
+            if (DENSITY_META[parsed.density]) base.density = parsed.density;
+            if (AURA_META[parsed.auraMode]) base.auraMode = parsed.auraMode;
+            if (typeof parsed.auraIntensity === 'number') base.auraIntensity = Math.min(150, Math.max(25, parsed.auraIntensity));
+            if (typeof parsed.auraSpeed === 'number') base.auraSpeed = Math.min(200, Math.max(40, parsed.auraSpeed));
+            if (typeof parsed.reducedMotion === 'boolean') base.reducedMotion = parsed.reducedMotion;
+            if (parsed.transparency === 'glass' || parsed.transparency === 'solid') base.transparency = parsed.transparency;
+            if (typeof parsed.snapEnabled === 'boolean') base.snapEnabled = parsed.snapEnabled;
+            if (typeof parsed.docked === 'boolean') base.docked = parsed.docked;
+            if (parsed.dockSide === 'left' || parsed.dockSide === 'right') base.dockSide = parsed.dockSide;
+            if (typeof parsed.sidebarCollapsed === 'boolean') base.sidebarCollapsed = parsed.sidebarCollapsed;
+            if (typeof parsed.immersive === 'boolean') base.immersive = parsed.immersive;
+            if (typeof parsed.activeView === 'string' && ALL_NAV_ITEMS.some(n => n.id === parsed.activeView)) base.activeView = parsed.activeView;
+            if (PROJECTS[parsed.projectId]) base.projectId = parsed.projectId;
+            if (typeof parsed.x === 'number' && Number.isFinite(parsed.x)) base.x = parsed.x;
+            if (typeof parsed.y === 'number' && Number.isFinite(parsed.y)) base.y = parsed.y;
+          }
+        } catch (_err) {
+          /* 忽略受限存储环境 */
+        }
+        return clampPositionIntoViewport(base);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.theme,
+            density: state.density,
+            auraMode: state.auraMode,
+            auraIntensity: state.auraIntensity,
+            auraSpeed: state.auraSpeed,
+            reducedMotion: state.reducedMotion,
+            transparency: state.transparency,
+            snapEnabled: state.snapEnabled,
+            docked: state.docked,
+            dockSide: state.dockSide,
+            sidebarCollapsed: state.sidebarCollapsed,
+            immersive: state.immersive,
+            activeView: state.activeView,
+            projectId: state.projectId,
+            x: Math.round(state.x),
+            y: Math.round(state.y),
+          }));
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+
+      function clampPositionIntoViewport(target) {
+        const maxX = Math.max(SAFE_MARGIN, window.innerWidth - ORB_SIZE - SAFE_MARGIN);
+        const maxY = Math.max(SAFE_MARGIN, window.innerHeight - ORB_SIZE - SAFE_MARGIN);
+        target.x = Math.min(maxX, Math.max(SAFE_MARGIN, target.x));
+        target.y = Math.min(maxY, Math.max(SAFE_MARGIN, target.y));
+        return target;
+      }
+
+      const state = loadState();
+      const runtime = {
+        hovered: false,
+        pinned: false,
+        open: false,
+        dragging: false,
+        dragEndedAt: 0,
+        hasInteracted: false,
+        closeTimer: null,
+        toastTimer: null,
+        quadrant: 'br',
+        panelSide: 'left',
+        transformTool: 'translate',
+        coordSpace: 'world',
+        cleanupScope: 'audit-30d',
+      };
+
+      /* ========================================================================
+         3. DOM 引用
+         ======================================================================== */
+      const htmlEl = document.documentElement;
+      const shellEl = document.getElementById('platform-shell');
+      const navListEl = document.getElementById('v3-nav-list');
+      const pageContentEl = document.getElementById('v3-page-content');
+      const projectSelectEl = document.getElementById('project-select');
+      const guideBannerEl = document.getElementById('guide-banner');
+      const headerStyleTextEl = document.getElementById('header-style-text');
+      const statusProjectEl = document.getElementById('status-project-name');
+      const statusTelemetryEl = document.getElementById('status-orb-telemetry');
+
+      const orbEl = document.getElementById('crystal-orb');
+      const orbBtnEl = document.getElementById('orb-button');
+      const orbSphereEl = document.getElementById('orb-sphere');
+      const orbHintEl = document.getElementById('orb-idle-hint');
+      const dockEarEl = document.getElementById('orb-dock-ear');
+      const hubEl = document.getElementById('orb-hub-panel');
+      const bridgeEl = document.getElementById('orb-hover-bridge');
+      const quadTagEl = document.getElementById('hub-quad-tag');
+      const satellites = Array.from(document.querySelectorAll('.orb-satellite'));
+
+      const searchInputEl = document.getElementById('hub-search-input');
+      const searchResultsEl = document.getElementById('hub-search-results');
+      const toastEl = document.getElementById('proto-toast');
+      const toastTextEl = document.getElementById('proto-toast-text');
+
+      /* ========================================================================
+         4. Toast 微反馈
+         ======================================================================== */
+      function showToast(msg) {
+        toastTextEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(runtime.toastTimer);
+        runtime.toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2300);
+      }
+
+      function markInteracted() {
+        if (!runtime.hasInteracted) {
+          runtime.hasInteracted = true;
+          orbHintEl.classList.add('hidden');
+        }
+      }
+
+      /* ========================================================================
+         5. v3 舞台渲染（完整 20 项导航 + 6 大深度交互视图 + 其余模块高保真视图）
+         ======================================================================== */
+      function renderSidebarNav() {
+        navListEl.innerHTML = V3_NAV_GROUPS.map(group => `
+          <div class="v3-nav-group">
+            <div class="v3-nav-group-label">${group.label}</div>
+            ${group.items.map(item => `
+              <button
+                type="button"
+                class="v3-nav-item ${state.activeView === item.id ? 'active' : ''}"
+                data-nav-id="${item.id}"
+                title="${item.title}"
+                aria-current="${state.activeView === item.id ? 'page' : 'false'}"
+              >
+                ${iconSvg(item.icon)}
+                <span class="nav-label">${item.title}</span>
+                ${item.badge ? `<span class="v3-nav-badge">${item.badge}</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        `).join('');
+
+        navListEl.querySelectorAll('.v3-nav-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchView(btn.dataset.navId);
+          });
+        });
+      }
+
+      function buildIsometricPumpSvg() {
+        return `
+          <svg viewBox="0 0 760 280" role="img" aria-label="循环水泵房三维数字孪生示意视图（原型演示）">
+            <defs>
+              <linearGradient id="isoFloor" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="rgba(114,236,255,0.14)"/>
+                <stop offset="100%" stop-color="rgba(56,189,248,0.03)"/>
+              </linearGradient>
+              <linearGradient id="pumpBody" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#69c8ea"/>
+                <stop offset="100%" stop-color="#1d5b82"/>
+              </linearGradient>
+              <linearGradient id="pumpWarn" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffb677"/>
+                <stop offset="100%" stop-color="#c93b4b"/>
+              </linearGradient>
+              <linearGradient id="tankGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#5d91b0"/>
+                <stop offset="45%" stop-color="#9bd2eb"/>
+                <stop offset="100%" stop-color="#386482"/>
+              </linearGradient>
+              <radialGradient id="heatHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(255,112,126,0.52)"/>
+                <stop offset="100%" stop-color="rgba(255,112,126,0)"/>
+              </radialGradient>
+            </defs>
+
+            <!-- 等轴测工业地面与网格 -->
+            <polygon points="380,32 708,142 380,256 52,142" fill="url(#isoFloor)" stroke="rgba(138,224,255,0.26)" stroke-width="1.2"/>
+            <g stroke="rgba(138,224,255,0.13)" stroke-width="0.9">
+              <line x1="134" y1="114" x2="462" y2="228"/>
+              <line x1="216" y1="86" x2="544" y2="200"/>
+              <line x1="298" y1="59" x2="626" y2="172"/>
+              <line x1="626" y1="114" x2="298" y2="228"/>
+              <line x1="544" y1="86" x2="216" y2="200"/>
+              <line x1="462" y1="59" x2="134" y2="172"/>
+            </g>
+
+            <!-- 管道连接回路 -->
+            <path d="M225,134 L318,166 L445,124 L535,154" fill="none" stroke="#53c7e8" stroke-width="5" stroke-linecap="round" opacity="0.62"/>
+            <path d="M225,134 L318,166 L445,124 L535,154" fill="none" stroke="#d8f8ff" stroke-width="1.5" stroke-dasharray="7 7" class="flow-edge-anim"/>
+
+            <!-- 缓冲水箱 B-01 / B-02 -->
+            <g transform="translate(175, 70)">
+              <ellipse cx="32" cy="70" rx="28" ry="12" fill="#18384e" opacity="0.7"/>
+              <rect x="4" y="16" width="56" height="54" rx="8" fill="url(#tankGrad)" stroke="rgba(230,248,255,0.48)" stroke-width="1"/>
+              <ellipse cx="32" cy="16" rx="28" ry="11" fill="#bde6f7" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+              <rect x="46" y="28" width="5" height="32" rx="2" fill="#72ecff"/>
+              <text x="32" y="95" text-anchor="middle" fill="#b8d9ec" font-size="10.5">缓冲水箱 B-01</text>
+            </g>
+
+            <g transform="translate(262, 46)">
+              <ellipse cx="28" cy="64" rx="24" ry="10" fill="#18384e" opacity="0.7"/>
+              <rect x="4" y="14" width="48" height="50" rx="7" fill="url(#tankGrad)" stroke="rgba(230,248,255,0.45)" stroke-width="1"/>
+              <ellipse cx="28" cy="14" rx="24" ry="9.5" fill="#bde6f7" stroke="rgba(255,255,255,0.62)" stroke-width="1"/>
+              <rect x="39" y="24" width="4.5" height="28" rx="2" fill="#72ecff"/>
+              <text x="28" y="88" text-anchor="middle" fill="#b8d9ec" font-size="10.5">缓冲水箱 B-02</text>
+            </g>
+
+            <!-- 循环泵 A-01 -->
+            <g transform="translate(266, 146)">
+              <polygon points="0,24 44,9 88,24 44,39" fill="#163246" stroke="rgba(162,226,255,0.34)"/>
+              <rect x="14" y="4" width="44" height="20" rx="9" fill="url(#pumpBody)" stroke="rgba(230,249,255,0.58)"/>
+              <circle cx="62" cy="14" r="10" fill="#2c729c" stroke="#9be6ff" stroke-width="1.2"/>
+              <text x="44" y="54" text-anchor="middle" fill="#d9f3ff" font-size="10.5">循环泵 A-01 · 36.8°C</text>
+            </g>
+
+            <!-- 循环泵 A-02 -->
+            <g transform="translate(364, 174)">
+              <polygon points="0,24 44,9 88,24 44,39" fill="#163246" stroke="rgba(162,226,255,0.34)"/>
+              <rect x="14" y="4" width="44" height="20" rx="9" fill="url(#pumpBody)" stroke="rgba(230,249,255,0.58)"/>
+              <circle cx="62" cy="14" r="10" fill="#2c729c" stroke="#9be6ff" stroke-width="1.2"/>
+              <text x="44" y="54" text-anchor="middle" fill="#d9f3ff" font-size="10.5">循环泵 A-02 · 38.5°C</text>
+            </g>
+
+            <!-- 循环泵 A-03（演示高温告警态） -->
+            <g transform="translate(462, 134)">
+              <circle cx="44" cy="18" r="42" fill="url(#heatHalo)"/>
+              <polygon points="0,24 44,9 88,24 44,39" fill="#2b1b24" stroke="rgba(255,154,168,0.56)"/>
+              <rect x="14" y="4" width="44" height="20" rx="9" fill="url(#pumpWarn)" stroke="rgba(255,222,226,0.75)"/>
+              <circle cx="62" cy="14" r="10" fill="#a83244" stroke="#ffd2d8" stroke-width="1.2"/>
+              <line x1="42" y1="-8" x2="42" y2="3" stroke="#ff9eaa" stroke-width="1" stroke-dasharray="2 2"/>
+              <rect x="-24" y="-31" width="132" height="23" rx="11.5" fill="rgba(42,14,22,0.9)" stroke="#ff9eaa" stroke-width="1"/>
+              <text x="42" y="-16" text-anchor="middle" fill="#ffd5db" font-size="10.5" font-weight="600">PUMP-003 · 83.4°C</text>
+              <text x="44" y="54" text-anchor="middle" fill="#ffb8c2" font-size="10.5">循环泵 A-03（预警）</text>
+            </g>
+
+            <!-- 智能配电监测柜 -->
+            <g transform="translate(588, 74)">
+              <polygon points="0,12 24,0 50,12 26,24" fill="#89b5cf"/>
+              <polygon points="0,12 26,24 26,74 0,62" fill="#3a607c" stroke="rgba(216,242,255,0.4)"/>
+              <polygon points="26,24 50,12 50,62 26,74" fill="#223e54" stroke="rgba(216,242,255,0.34)"/>
+              <rect x="6" y="25" width="13" height="8" rx="1.5" fill="#72ecff" opacity="0.88"/>
+              <circle cx="9" cy="40" r="2" fill="#8ef2cc"/>
+              <circle cx="15" cy="40" r="2" fill="#ffd98a"/>
+              <text x="26" y="90" text-anchor="middle" fill="#b8d9ec" font-size="10.5">配电监测柜</text>
+            </g>
+
+            <!-- 底部信息标牌 -->
+            <text x="18" y="264" fill="rgba(196,232,250,0.72)" font-size="10.5">右手坐标系 · Y 向上 · 单位 m · 原型三维示意视图（工具栏位于视口外上方）</text>
+          </svg>
+        `;
+      }
+
+      function buildTrendChartHtml() {
+        const w = 640, h = 195, left = 44, right = 24, top = 16, bottom = 28;
+        const pw = w - left - right, ph = h - top - bottom;
+        const maxVal = 1600;
+        const x = i => left + (i * pw) / (TREND_POINTS.length - 1);
+        const y = v => top + ph * (1 - v / maxVal);
+        const pathRecv = TREND_POINTS.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.recv).toFixed(1)}`).join(' ');
+        const pathProc = TREND_POINTS.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.proc).toFixed(1)}`).join(' ');
+        const areaRecv = `${pathRecv} L${x(TREND_POINTS.length - 1).toFixed(1)},${(top + ph).toFixed(1)} L${left},${(top + ph).toFixed(1)} Z`;
+
+        const gridLines = [0, 400, 800, 1200, 1600].map(val => `
+          <line x1="${left}" x2="${w - right}" y1="${y(val).toFixed(1)}" y2="${y(val).toFixed(1)}" stroke="var(--line-subtle)" stroke-width="1"/>
+          <text x="${left - 8}" y="${(y(val) + 4).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${val}</text>
+        `).join('');
+
+        const xTicks = TREND_POINTS.filter((_, i) => i % 2 === 0 || i === TREND_POINTS.length - 1).map(pt => {
+          const i = TREND_POINTS.indexOf(pt);
+          return `<text x="${x(i).toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${pt.t}</text>`;
+        }).join('');
+
+        const hitTargets = TREND_POINTS.map((pt, i) => `
+          <g class="trend-pt" data-idx="${i}">
+            <circle cx="${x(i).toFixed(1)}" cy="${y(pt.recv).toFixed(1)}" r="3.6" fill="var(--chart-1)" stroke="var(--surface-solid)" stroke-width="1.5"/>
+            <circle cx="${x(i).toFixed(1)}" cy="${y(pt.proc).toFixed(1)}" r="3.2" fill="var(--chart-2)" stroke="var(--surface-solid)" stroke-width="1.5"/>
+            <rect x="${(x(i) - 22).toFixed(1)}" y="${top}" width="44" height="${ph}" fill="transparent" style="cursor:crosshair" data-trend-idx="${i}"/>
+          </g>
+        `).join('');
+
+        return `
+          <div class="chart-legend">
+            <span><i style="background:var(--chart-1)"></i>接收消息（条/秒）</span>
+            <span><i style="background:var(--chart-2)"></i>标准化处理（条/秒）</span>
+            <span style="margin-left:auto;color:var(--text-muted)">原型演示曲线，不代表生产吞吐</span>
+          </div>
+          <div class="trend-wrap" id="trend-wrap">
+            <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="接入与处理演示趋势图">
+              <defs>
+                <linearGradient id="trendAreaFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="var(--chart-1)" stop-opacity="0.01"/>
+                </linearGradient>
+              </defs>
+              ${gridLines}
+              ${xTicks}
+              <path d="${areaRecv}" fill="url(#trendAreaFill)"/>
+              <path d="${pathRecv}" fill="none" stroke="var(--chart-1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="${pathProc}" fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/>
+              ${hitTargets}
+            </svg>
+            <div class="trend-tooltip" id="trend-tooltip"></div>
+          </div>
+        `;
+      }
+
+      function renderCurrentView() {
+        const proj = PROJECTS[state.projectId];
+        const navMeta = ALL_NAV_ITEMS.find(n => n.id === state.activeView) || ALL_NAV_ITEMS[1];
+        statusProjectEl.textContent = proj.name;
+
+        let bodyHtml = '';
+
+        if (state.activeView === 'overview') {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>工作空间</span><span>/</span><strong>项目工作台</strong><span>·</span><span>${proj.code}</span></div>
+                <h1>${proj.name} · 项目工作台</h1>
+                <p>${proj.desc}</p>
+              </div>
+              <div class="tool-group">
+                <button type="button" class="icon-btn outlined" data-jump="flows">查看数据编排</button>
+                <button type="button" class="icon-btn primary" data-jump="editor">进入三维场景编辑</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>演示设备总数</span><span class="kpi-icon">${iconSvg('cpu')}</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">${proj.devices}</span><span class="kpi-unit">台 · 6 在线</span></div>
+                <div class="kpi-sub"><span>MQTT v5 QoS 1</span><span class="badge ok">演示数据</span></div>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>待处理告警</span><span class="kpi-icon">${iconSvg('alert')}</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">${proj.alerts}</span><span class="kpi-unit">条</span></div>
+                <div class="kpi-sub"><span>PUMP-003 温度 83.4°C</span><span class="badge warn">需关注</span></div>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>数据编排流程</span><span class="kpi-icon">${iconSvg('flow')}</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">${proj.flows}</span><span class="kpi-unit">条 · 已发布</span></div>
+                <div class="kpi-sub"><span>最近演示耗时 126 ms</span><span class="badge info">DAG v2</span></div>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>已发布运行快照</span><span class="kpi-icon">${iconSvg('rocket')}</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">${proj.releases}</span><span class="kpi-unit">个固定版本</span></div>
+                <div class="kpi-sub"><span>${proj.scene} rev.${proj.rev}</span><span class="badge ok">已锁定</span></div>
+              </article>
+            </div>
+
+            <div class="split-grid">
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>${proj.scene} <span class="badge info">rev.${proj.rev}</span></h2>
+                  <div class="tool-group">
+                    <button type="button" class="mini-chip-btn" data-jump="editor">全屏三维编辑</button>
+                    <button type="button" class="mini-chip-btn" data-jump="screens">关联大屏</button>
+                  </div>
+                </div>
+                <div class="viewport-toolbar" aria-label="三维视口外部变换工具栏">
+                  <div class="tool-group">
+                    <span class="card-meta" style="margin-right:4px">视口外变换工具：</span>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'select' ? 'active' : ''}" data-tool="select">选择 (Q)</button>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'translate' ? 'active' : ''}" data-tool="translate">移动 (W)</button>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'rotate' ? 'active' : ''}" data-tool="rotate">旋转 (E)</button>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'scale' ? 'active' : ''}" data-tool="scale">缩放 (R)</button>
+                  </div>
+                  <div class="tool-group">
+                    <button type="button" class="tool-pill ${runtime.coordSpace === 'world' ? 'active' : ''}" data-space="world">世界坐标</button>
+                    <button type="button" class="tool-pill ${runtime.coordSpace === 'local' ? 'active' : ''}" data-space="local">局部坐标</button>
+                  </div>
+                </div>
+                <div class="twin-viewport-stage">
+                  ${buildIsometricPumpSvg()}
+                  <div class="viewport-compass"><span>Y↑<br/>X→ Z</span></div>
+                </div>
+                <div class="viewport-caption">
+                  <span>6 个三维设备实体 · 3 条实时遥测绑定 · 严格遵守视口外工具栏规范</span>
+                  <span class="mono">60 FPS · Demo Canvas</span>
+                </div>
+              </article>
+
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>液态玻璃大屏预览 &amp; 待处理告警</h2>
+                  <span class="card-meta">同步主题：${THEME_META[state.theme].name}</span>
+                </div>
+                <div class="card-body">
+                  <div class="mini-screen-preview" aria-label="与当前光学主题实时联动的大屏预览卡片">
+                    <div class="mini-screen-tile"><span>泵站负载</span><strong>78.4%</strong></div>
+                    <div class="mini-screen-tile"><span>管网压力</span><strong>0.62 MPa</strong></div>
+                    <div class="mini-screen-tile"><span>在线率</span><strong>87.5%</strong></div>
+                  </div>
+                  <div class="alert-list">
+                    <div class="alert-item">
+                      <span class="alert-dot crit"></span>
+                      <div class="alert-body">
+                        <strong>循环泵 03 温度偏高（PUMP-003）</strong>
+                        <p>演示温度 83.4°C，超过示例阈值 80°C；振动 5.80 mm/s，请排查关联数据编排流。</p>
+                      </div>
+                      <span class="badge err">高危</span>
+                    </div>
+                    <div class="alert-item">
+                      <span class="alert-dot warn"></span>
+                      <div class="alert-body">
+                        <strong>监测点 07 遥测中断（PUMP-007）</strong>
+                        <p>已 18 分钟未收到演示报文，遵循数据诚实原则标为「过期/缺失」，严禁伪装为 0。</p>
+                      </div>
+                      <span class="badge warn">过期</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="split-grid">
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>接入与处理趋势</h2>
+                  <span class="badge info">单位：条/秒</span>
+                </div>
+                <div class="card-body">
+                  ${buildTrendChartHtml()}
+                </div>
+              </article>
+
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>最近数据编排流运行</h2>
+                  <button type="button" class="mini-chip-btn" data-jump="flows">打开编排器</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="v3-table">
+                    <thead>
+                      <tr>
+                        <th>流程名称</th>
+                        <th>状态</th>
+                        <th>输入 / 输出</th>
+                        <th>耗时</th>
+                        <th>时间</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${DEMO_FLOW_RUNS.map(r => `
+                        <tr>
+                          <td><strong>${r.flow}</strong> <span class="card-meta">${r.version}</span></td>
+                          <td><span class="badge ${r.status}">${r.statusText}</span></td>
+                          <td class="mono">${r.io}</td>
+                          <td class="mono">${r.ms}</td>
+                          <td style="color:var(--text-muted)">${r.time}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          `;
+        } else if (state.activeView === 'editor') {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>孪生应用</span><span>/</span><strong>孪生场景编辑</strong></div>
+                <h1>${proj.scene} · 孪生场景编辑</h1>
+                <p>体验高屏占比三维编辑舞台。可将悬浮水晶球<strong>双击贴边收纳</strong>为极简侧耳标，确保三维视口零遮挡。</p>
+              </div>
+              <div class="tool-group">
+                <button type="button" class="icon-btn outlined" id="inline-dock-demo">体验贴边收纳防遮挡</button>
+                <button type="button" class="icon-btn primary" data-jump="overview">返回项目工作台</button>
+              </div>
+            </div>
+            <div class="split-grid">
+              <article class="glass-card">
+                <div class="viewport-toolbar">
+                  <div class="tool-group">
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'select' ? 'active' : ''}" data-tool="select">选择 (Q)</button>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'translate' ? 'active' : ''}" data-tool="translate">移动 (W)</button>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'rotate' ? 'active' : ''}" data-tool="rotate">旋转 (E)</button>
+                    <button type="button" class="tool-pill ${runtime.transformTool === 'scale' ? 'active' : ''}" data-tool="scale">缩放 (R)</button>
+                  </div>
+                  <span class="badge info">Three.js 0.186 原生架构 · 视口外工具栏</span>
+                </div>
+                <div class="twin-viewport-stage tall">
+                  ${buildIsometricPumpSvg()}
+                  <div class="viewport-compass"><span>Y↑<br/>X→ Z</span></div>
+                </div>
+              </article>
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>选中实体属性与遥测绑定</h2>
+                  <span class="badge err">PUMP-003</span>
+                </div>
+                <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+                  <div class="alert-item"><div class="alert-body"><strong>实体名称：循环泵 A-03</strong><p class="mono">Position: [3.00, 0.00, -1.50] m · GLB 2.4 MB</p></div></div>
+                  <div class="alert-item"><div class="alert-body"><strong>绑定字段：temperature (ttlMs: 5000)</strong><p>演示当前值：<span class="mono" style="color:var(--danger);font-weight:700">83.4°C</span>（超过 80°C 预警线）</p></div></div>
+                  <div class="alert-item"><div class="alert-body"><strong>光照烘焙状态</strong><p>Blender Cycles Lightmap 已关联（lightMapIntensity = π）</p></div></div>
+                  <div class="card-meta">注：该视图为原型演示，用于验证悬浮水晶球在专业三维编辑区的贴边防遮挡与多主题适配能力。</div>
+                </div>
+              </article>
+            </div>
+          `;
+        } else if (state.activeView === 'screens') {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>孪生应用</span><span>/</span><strong>大屏管理</strong></div>
+                <h1>多主题液态玻璃大屏编排中心</h1>
+                <p>与桌面端共用 63 项标准组件目录（72 个 type+variant 定义）与 9 套持久化运行时主题；当前大屏画布实时响应悬浮水晶球的样式主题切换。</p>
+              </div>
+              <button type="button" class="icon-btn primary" data-jump="overview">返回工作台</button>
+            </div>
+            <div class="glass-card">
+              <div class="card-head">
+                <h2>北区泵站运行态势大屏 · 16:9 画布预览</h2>
+                <span class="badge info">实时主题：${THEME_META[state.theme].name}</span>
+              </div>
+              <div class="card-body">
+                <div class="kpi-grid" style="margin-bottom:var(--grid-gap)">
+                  <div class="mini-screen-tile"><span>瞬时总流量</span><strong>482.6 m³/h</strong></div>
+                  <div class="mini-screen-tile"><span>水泵综合能效</span><strong>91.2 %</strong></div>
+                  <div class="mini-screen-tile"><span>日累计能耗</span><strong>1,842 kWh</strong></div>
+                  <div class="mini-screen-tile"><span>缺失/离线节点</span><strong style="color:var(--warning)">1（缺失）</strong></div>
+                </div>
+                <div class="equal-grid">
+                  <div class="glass-card card-body">${buildTrendChartHtml()}</div>
+                  <div class="glass-card card-body">
+                    <h3 style="margin:0 0 10px;font-size:var(--font-h2)">已发布大屏快照（原型演示）</h3>
+                    <div class="alert-list">
+                      <div class="alert-item"><div class="alert-body"><strong>北区泵房总览大屏 v3</strong><p>主题：幽蓝液态水滴 · 仅允许静态安全白名单组件（47 项）</p></div><span class="badge ok">已发布</span></div>
+                      <div class="alert-item"><div class="alert-body"><strong>能效监控驾驶舱草稿</strong><p>主题：水晶玻璃 · 支持一键批量换肤</p></div><span class="badge info">草稿</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (state.activeView === 'devices') {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>数据接入与处理</span><span>/</span><strong>设备接入</strong></div>
+                <h1>设备接入与遥测台账（原型演示）</h1>
+                <p>通过悬浮水晶球切换<strong>紧凑 / 中等 / 大</strong>页面密度，可直接观察本表行高（34px / 44px / 56px）与字号的实时动态响应。</p>
+              </div>
+              <button type="button" class="icon-btn outlined" data-jump="overview">返回工作台</button>
+            </div>
+            <article class="glass-card">
+              <div class="card-head">
+                <h2>${proj.name} · 已注册演示设备 (${DEMO_DEVICES.length} 台)</h2>
+                <span class="badge info">MQTT v5 共享订阅 · QoS 1</span>
+              </div>
+              <div class="table-wrap">
+                <table class="v3-table">
+                  <thead>
+                    <tr>
+                      <th>设备编号</th>
+                      <th>设备名称</th>
+                      <th>类型</th>
+                      <th>状态</th>
+                      <th>温度</th>
+                      <th>振动</th>
+                      <th>转速 (RPM)</th>
+                      <th>Topic</th>
+                      <th>最近更新</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${DEMO_DEVICES.map(d => `
+                      <tr>
+                        <td class="mono"><strong>${d.code}</strong></td>
+                        <td>${d.name}</td>
+                        <td>${d.type}</td>
+                        <td><span class="badge ${d.status === 'online' ? 'ok' : d.status === 'warning' ? 'warn' : 'err'}">${d.status === 'online' ? '在线' : d.status === 'warning' ? '预警' : '离线'}</span></td>
+                        <td class="mono">${d.temp}</td>
+                        <td class="mono">${d.vib}</td>
+                        <td class="mono">${d.rpm}</td>
+                        <td class="mono" style="color:var(--text-muted)">${d.topic}</td>
+                        <td style="color:var(--text-muted)">${d.updated}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          `;
+        } else if (state.activeView === 'flows') {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>数据接入与处理</span><span>/</span><strong>数据编排</strong></div>
+                <h1>泵站遥测标准化 · DAG 数据编排流</h1>
+                <p>有向无环图编排节点（上限 12 节点），串联 MQTT 采集、字段标准化、质量过滤与标准结果集。</p>
+              </div>
+              <button type="button" class="icon-btn outlined" data-jump="overview">返回工作台</button>
+            </div>
+            <article class="glass-card">
+              <div class="card-head">
+                <h2>编排拓扑预览（版本 v2 · 已发布）</h2>
+                <span class="badge ok">原型演示流</span>
+              </div>
+              <div class="card-body">
+                <div class="flow-diagram-box">
+                  <svg viewBox="0 0 880 180" style="width:100%;height:175px;display:block">
+                    <path d="M190,90 L258,90 M418,90 L486,90 M646,90 L708,90" stroke="#72ecff" stroke-width="2.5" class="flow-edge-anim"/>
+                    <g transform="translate(24,48)">
+                      <rect width="166" height="84" rx="14" fill="rgba(22,56,84,0.85)" stroke="#72ecff" stroke-width="1.4"/>
+                      <text x="16" y="30" fill="#72ecff" font-size="11" font-weight="700">SOURCE · MQTT</text>
+                      <text x="16" y="54" fill="#f2faff" font-size="13.5" font-weight="600">泵站 MQTT 数据源</text>
+                      <text x="16" y="72" fill="#9bc2da" font-size="10.5">v1/devices/+/telemetry</text>
+                    </g>
+                    <g transform="translate(258,48)">
+                      <rect width="160" height="84" rx="14" fill="rgba(22,56,84,0.85)" stroke="#bcacff" stroke-width="1.4"/>
+                      <text x="16" y="30" fill="#bcacff" font-size="11" font-weight="700">TRANSFORM</text>
+                      <text x="16" y="54" fill="#f2faff" font-size="13.5" font-weight="600">字段标准化</text>
+                      <text x="16" y="72" fill="#9bc2da" font-size="10.5">temp / vib / rpm</text>
+                    </g>
+                    <g transform="translate(486,48)">
+                      <rect width="160" height="84" rx="14" fill="rgba(22,56,84,0.85)" stroke="#ffd98a" stroke-width="1.4"/>
+                      <text x="16" y="30" fill="#ffd98a" font-size="11" font-weight="700">FILTER · QUALITY</text>
+                      <text x="16" y="54" fill="#f2faff" font-size="13.5" font-weight="600">数据质量过滤</text>
+                      <text x="16" y="72" fill="#9bc2da" font-size="10.5">隔离非法类型与过期值</text>
+                    </g>
+                    <g transform="translate(708,48)">
+                      <rect width="152" height="84" rx="14" fill="rgba(22,56,84,0.85)" stroke="#8ef2cc" stroke-width="1.4"/>
+                      <text x="16" y="30" fill="#8ef2cc" font-size="11" font-weight="700">DATASET</text>
+                      <text x="16" y="54" fill="#f2faff" font-size="13.5" font-weight="600">设备状态结果集</text>
+                      <text x="16" y="72" fill="#9bc2da" font-size="10.5">版本 rev.7 · 8 条</text>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </article>
+          `;
+        } else if (state.activeView === 'storage' || state.activeView === 'cleanup') {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>运营与治理</span><span>/</span><strong>${state.activeView === 'cleanup' ? '日志清理' : '存储管理与日志清理'}</strong></div>
+                <h1>免费开源存储治理与日志清理（原型演示）</h1>
+                <p>遵循开源架构红线：区分已接入的 MySQL / Kafka 与目标开源选型 ClickHouse OSS / SeaweedFS；日志清理仅演示影响范围，绝不删除真实数据。</p>
+              </div>
+              <button type="button" class="icon-btn outlined" data-jump="overview">返回工作台</button>
+            </div>
+            <div class="kpi-grid">
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>MySQL 8.4 元数据</span><span class="badge ok">已接入</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">18.4</span><span class="kpi-unit">GB / 100 GB</span></div>
+                <div class="kpi-sub"><span>项目/场景/大屏/审计表</span><span>演示读数</span></div>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>Kafka 原始事件流</span><span class="badge ok">已接入</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">24</span><span class="kpi-unit">小时保留</span></div>
+                <div class="kpi-sub"><span>AllISRAcks 幂等写入</span><span>演示读数</span></div>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>ClickHouse OSS 历史</span><span class="badge info">架构规划</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">30</span><span class="kpi-unit">天归档策略</span></div>
+                <div class="kpi-sub"><span>免费开源时序引擎</span><span>待联调</span></div>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>SeaweedFS 三维资产</span><span class="badge info">架构规划</span></div>
+                <div class="kpi-val-row"><span class="kpi-val">512</span><span class="kpi-unit">MiB 单项目配额</span></div>
+                <div class="kpi-sub"><span>GLB / HDR / EXR 对象</span><span>演示配额</span></div>
+              </article>
+            </div>
+            <article class="glass-card">
+              <div class="card-head">
+                <h2>日志清理范围模拟预览</h2>
+                <span class="badge warn">原型模拟 · 不执行真实删除</span>
+              </div>
+              <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <span class="card-meta">清理目标：</span>
+                  <button type="button" class="tool-pill ${runtime.cleanupScope === 'audit-30d' ? 'active' : ''}" data-cleanup="audit-30d">30 天前编排运行日志（预计 142 MB）</button>
+                  <button type="button" class="tool-pill ${runtime.cleanupScope === 'raw-24h' ? 'active' : ''}" data-cleanup="raw-24h">过期演示缓存快照（预计 68 MB）</button>
+                </div>
+                <button type="button" class="icon-btn primary" id="btn-sim-cleanup">模拟生成清理计划</button>
+              </div>
+            </article>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="v3-page-head">
+              <div>
+                <div class="v3-breadcrumb"><span>${navMeta.group}</span><span>/</span><strong>${navMeta.title}</strong></div>
+                <h1>${navMeta.title} · v3 模块预览</h1>
+                <p>当前展示 Twin Studio 数据中台 v3「${navMeta.title}」在 <strong>${THEME_META[state.theme].name}</strong> 主题与 <strong>${DENSITY_META[state.density].name}</strong> 密度下的统一光学玻璃风格。</p>
+              </div>
+              <button type="button" class="icon-btn primary" data-jump="overview">返回项目工作台</button>
+            </div>
+            <div class="equal-grid">
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>模块状态摘要</h2>
+                  <span class="badge info">原型演示数据</span>
+                </div>
+                <div class="card-body">
+                  <p style="margin:0 0 12px;color:var(--text-secondary);line-height:1.7">本模块已纳入 Twin Studio Go 数据中台 v3 20 页面体系，完整继承悬浮水晶小球所控制的全局样式主题、布局密度与无障碍动效偏好。</p>
+                  <div class="tool-group">
+                    <button type="button" class="mini-chip-btn" data-jump="overview">项目工作台</button>
+                    <button type="button" class="mini-chip-btn" data-jump="editor">孪生场景编辑</button>
+                    <button type="button" class="mini-chip-btn" data-jump="devices">设备接入</button>
+                    <button type="button" class="mini-chip-btn" data-jump="screens">大屏管理</button>
+                  </div>
+                </div>
+              </article>
+              <article class="glass-card">
+                <div class="card-head">
+                  <h2>当前演示上下文</h2>
+                  <span class="badge ok">${proj.code}</span>
+                </div>
+                <div class="card-body" style="display:grid;gap:8px;font-size:var(--font-sm)">
+                  <div>当前项目：<strong>${proj.name}</strong></div>
+                  <div>页面样式：<strong>${DENSITY_META[state.density].name}</strong>（${DENSITY_META[state.density].metrics}）</div>
+                  <div>光学主题：<strong>${THEME_META[state.theme].name}</strong>（${THEME_META[state.theme].scheme}）</div>
+                  <div>数据边界：<strong>原型演示数据 · 未连接真实后端</strong></div>
+                </div>
+              </article>
+            </div>
+          `;
+        }
+
+        pageContentEl.innerHTML = bodyHtml;
+
+        /* 绑定视图内交互事件 */
+        pageContentEl.querySelectorAll('[data-jump]').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.dataset.jump));
+        });
+
+        pageContentEl.querySelectorAll('[data-tool]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            runtime.transformTool = btn.dataset.tool;
+            renderCurrentView();
+            showToast(`已切换视口外变换工具：${btn.textContent}`);
+          });
+        });
+
+        pageContentEl.querySelectorAll('[data-space]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            runtime.coordSpace = btn.dataset.space;
+            renderCurrentView();
+            showToast(`已切换坐标空间：${btn.textContent}`);
+          });
+        });
+
+        pageContentEl.querySelectorAll('[data-cleanup]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            runtime.cleanupScope = btn.dataset.cleanup;
+            renderCurrentView();
+          });
+        });
+
+        const simCleanupBtn = document.getElementById('btn-sim-cleanup');
+        if (simCleanupBtn) {
+          simCleanupBtn.addEventListener('click', () => {
+            showToast('已生成演示清理计划（仅原型模拟，未删除真实日志）');
+          });
+        }
+
+        const inlineDockBtn = document.getElementById('inline-dock-demo');
+        if (inlineDockBtn) {
+          inlineDockBtn.addEventListener('click', () => setDocked(true));
+        }
+
+        /* 趋势图鼠标悬停交互 */
+        const trendWrap = document.getElementById('trend-wrap');
+        const trendTooltip = document.getElementById('trend-tooltip');
+        if (trendWrap && trendTooltip) {
+          trendWrap.querySelectorAll('[data-trend-idx]').forEach(rect => {
+            rect.addEventListener('pointerenter', () => {
+              const pt = TREND_POINTS[Number(rect.dataset.trendIdx)];
+              if (!pt) return;
+              trendTooltip.innerHTML = `
+                <div style="color:var(--text-muted);margin-bottom:4px">${pt.t} · 原型演示数据</div>
+                <div>接收：<strong class="mono" style="color:var(--chart-1)">${pt.recv}</strong> 条/秒</div>
+                <div>处理：<strong class="mono" style="color:var(--chart-2)">${pt.proc}</strong> 条/秒</div>
+              `;
+              trendTooltip.classList.add('visible');
+            });
+          });
+          trendWrap.addEventListener('pointerleave', () => {
+            trendTooltip.classList.remove('visible');
+          });
+        }
+      }
+
+      /* ========================================================================
+         6. 主题 / 密度 / 光晕 / 布局状态同步
+         ======================================================================== */
+      function applyVisualState() {
+        htmlEl.setAttribute('data-theme', state.theme);
+        htmlEl.setAttribute('data-density', state.density);
+        htmlEl.setAttribute('data-transparency', state.transparency);
+        htmlEl.setAttribute('data-motion', state.reducedMotion ? 'reduced' : 'full');
+        htmlEl.style.setProperty('--orb-intensity', (state.auraIntensity / 100).toFixed(2));
+
+        orbEl.setAttribute('data-aura', state.auraMode);
+        shellEl.classList.toggle('sidebar-collapsed', state.sidebarCollapsed);
+        shellEl.classList.toggle('immersive-mode', state.immersive);
+        guideBannerEl.classList.toggle('collapsed', state.guideDismissed);
+
+        const themeMeta = THEME_META[state.theme];
+        const densityMeta = DENSITY_META[state.density];
+        const auraMeta = AURA_META[state.auraMode];
+
+        headerStyleTextEl.textContent = `${themeMeta.name} · ${densityMeta.name}密度`;
+        document.getElementById('density-metrics-label').textContent = densityMeta.metrics;
+        document.getElementById('theme-scheme-label').textContent = themeMeta.scheme;
+        document.getElementById('aura-mode-label').textContent = auraMeta.name;
+
+        /* 同步浮岛内各按钮选中状态 */
+        document.querySelectorAll('[data-density-opt]').forEach(btn => {
+          const active = btn.dataset.densityOpt === state.density;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        document.querySelectorAll('[data-theme-opt]').forEach(btn => {
+          const active = btn.dataset.themeOpt === state.theme;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        document.querySelectorAll('[data-aura-opt]').forEach(btn => {
+          const active = btn.dataset.auraOpt === state.auraMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        document.querySelectorAll('[data-nav-opt]').forEach(btn => {
+          const isMatch = btn.dataset.navOpt === state.activeView ||
+            (btn.dataset.navOpt === 'storage' && state.activeView === 'cleanup');
+          btn.classList.toggle('active', isMatch);
+        });
+
+        document.getElementById('slider-intensity').value = String(state.auraIntensity);
+        document.getElementById('val-intensity').textContent = `${state.auraIntensity}%`;
+        document.getElementById('slider-speed').value = String(state.auraSpeed);
+        document.getElementById('val-speed').textContent = `${(state.auraSpeed / 100).toFixed(1)}x`;
+
+        document.getElementById('toggle-reduced-motion').setAttribute('aria-pressed', String(state.reducedMotion));
+        document.getElementById('toggle-solid-mode').setAttribute('aria-pressed', String(state.transparency === 'solid'));
+        document.getElementById('toggle-snap').setAttribute('aria-pressed', String(state.snapEnabled));
+
+        const sidebarBtn = document.getElementById('btn-toggle-sidebar');
+        sidebarBtn.classList.toggle('active', state.sidebarCollapsed);
+        sidebarBtn.setAttribute('aria-pressed', String(state.sidebarCollapsed));
+        sidebarBtn.textContent = state.sidebarCollapsed ? '展开侧栏' : '折叠侧栏';
+        document.getElementById('sat-sidebar').classList.toggle('active', state.sidebarCollapsed);
+
+        const immBtn = document.getElementById('btn-toggle-immersive');
+        immBtn.classList.toggle('active', state.immersive);
+        immBtn.setAttribute('aria-pressed', String(state.immersive));
+        immBtn.textContent = state.immersive ? '退出沉浸' : '沉浸全屏';
+
+        projectSelectEl.value = state.projectId;
+        renderSidebarNav();
+        renderCurrentView();
+        applyOrbTransform();
+        applyDockVisual();
+      }
+
+      function switchView(viewId) {
+        if (!ALL_NAV_ITEMS.some(n => n.id === viewId)) return;
+        state.activeView = viewId;
+        saveState();
+        applyVisualState();
+        const meta = ALL_NAV_ITEMS.find(n => n.id === viewId);
+        showToast(`已切换中台视图：${meta.title}`);
+      }
+
+      /* ========================================================================
+         7. 悬浮水晶球定位、四象限智能防溢出展开 & 无断触桥接热区
+         ======================================================================== */
+      function computeQuadrant() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const cx = state.x + ORB_SIZE / 2;
+        const cy = state.y + ORB_SIZE / 2;
+        const horiz = cx >= vw / 2 ? 'r' : 'l';
+        const vert = cy >= vh / 2 ? 'b' : 't';
+        return vert + horiz; // 'tl' | 'tr' | 'bl' | 'br'
+      }
+
+      function applyOrbTransform(squashX = 1, squashY = 1, rotDeg = 0) {
+        orbEl.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
+        if (squashX !== 1 || squashY !== 1) {
+          orbSphereEl.style.transform = `rotate(${rotDeg.toFixed(1)}deg) scale(${squashX.toFixed(3)}, ${squashY.toFixed(3)}) rotate(${(-rotDeg).toFixed(1)}deg)`;
+        } else {
+          orbSphereEl.style.transform = '';
+        }
+
+        const quad = computeQuadrant();
+        runtime.quadrant = quad;
+        orbEl.setAttribute('data-quadrant', quad);
+        const quadUpper = quad.toUpperCase();
+        quadTagEl.textContent = `${quadUpper} · 智能展开`;
+        statusTelemetryEl.textContent = `${state.docked ? '贴边收纳' : runtime.pinned ? '已钉住' : runtime.open ? '已展开' : '待机呼吸'} · (${Math.round(state.x)}, ${Math.round(state.y)}) · 象限 ${quadUpper}`;
+
+        if (runtime.open && !state.docked) {
+          positionHubAndSatellites();
+        }
+      }
+
+      function positionHubAndSatellites() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const cx = state.x + ORB_SIZE / 2;
+        const cy = state.y + ORB_SIZE / 2;
+
+        /* 测量浮岛实际尺寸 */
+        const pw = hubEl.offsetWidth || 356;
+        const ph = Math.min(hubEl.scrollHeight || 500, vh - SAFE_MARGIN * 2);
+
+        const gap = 14;
+        let panelSide = cx >= vw / 2 ? 'left' : 'right';
+        /* 若首选侧空间不够且另一侧更宽敞则翻转 */
+        if (panelSide === 'left' && state.x - gap - pw < SAFE_MARGIN && vw - (state.x + ORB_SIZE + gap) >= pw + SAFE_MARGIN) {
+          panelSide = 'right';
+        } else if (panelSide === 'right' && state.x + ORB_SIZE + gap + pw > vw - SAFE_MARGIN && state.x - gap >= pw + SAFE_MARGIN) {
+          panelSide = 'left';
+        }
+        runtime.panelSide = panelSide;
+
+        let panelLeft = panelSide === 'left'
+          ? state.x - gap - pw
+          : state.x + ORB_SIZE + gap;
+
+        /* 垂直锚定：下半屏向上对齐，上半屏向下对齐，最终严格钳制 */
+        let panelTop = cy >= vh / 2
+          ? state.y + ORB_SIZE - ph + 6
+          : state.y - 6;
+
+        panelLeft = Math.min(vw - pw - SAFE_MARGIN, Math.max(SAFE_MARGIN, panelLeft));
+        panelTop = Math.min(vh - ph - SAFE_MARGIN, Math.max(SAFE_MARGIN, panelTop));
+
+        hubEl.style.left = `${Math.round(panelLeft)}px`;
+        hubEl.style.top = `${Math.round(panelTop)}px`;
+        hubEl.setAttribute('data-panel-side', panelSide);
+        hubEl.setAttribute('data-quadrant', runtime.quadrant);
+
+        /* 动画缩放原点精准指向水晶球方向 */
+        const originX = panelSide === 'left' ? '100%' : '0%';
+        const originY = `${Math.min(100, Math.max(0, Math.round(((cy - panelTop) / Math.max(1, ph)) * 100)))}%`;
+        hubEl.style.transformOrigin = `${originX} ${originY}`;
+
+        /* 外围 4 颗星环微按钮：沿球体垂直开阔侧呈柔和弯月星轨排布（对齐 48px 球体与 30px 星环） */
+        const satSize = 30;
+        const preferAbove = cy >= vh / 2;
+        const dirY = preferAbove ? -1 : 1;
+        const dirX = panelSide === 'left' ? 1 : -1;
+        const arcOffsets = [
+          { dx: 3 * dirX,  dy: 49 * dirY },
+          { dx: 9 * dirX,  dy: 86 * dirY },
+          { dx: 7 * dirX,  dy: 123 * dirY },
+          { dx: -1 * dirX, dy: 160 * dirY },
+        ];
+
+        let satMinX = Infinity, satMaxX = -Infinity, satMinY = Infinity, satMaxY = -Infinity;
+        satellites.forEach((sat, idx) => {
+          const off = arcOffsets[idx];
+          let sx = cx + off.dx - satSize / 2;
+          let sy = cy + off.dy - satSize / 2;
+          sx = Math.min(vw - satSize - 10, Math.max(10, sx));
+          sy = Math.min(vh - satSize - 10, Math.max(10, sy));
+          sat.style.left = `${Math.round(sx)}px`;
+          sat.style.top = `${Math.round(sy)}px`;
+          sat.style.transitionDelay = `${idx * 28}ms`;
+          satMinX = Math.min(satMinX, sx);
+          satMaxX = Math.max(satMaxX, sx + satSize);
+          satMinY = Math.min(satMinY, sy);
+          satMaxY = Math.max(satMaxY, sy + satSize);
+        });
+
+        /* 透明防误触桥接热区：精准包覆球体、星轨卫星与控制浮岛之间的完整热区 */
+        const bridgeLeft = Math.min(state.x - 12, panelLeft, satMinX - 8);
+        const bridgeRight = Math.max(state.x + ORB_SIZE + 12, panelLeft + pw, satMaxX + 8);
+        const bridgeTop = Math.min(state.y - 12, panelTop, satMinY - 8);
+        const bridgeBottom = Math.max(state.y + ORB_SIZE + 12, panelTop + ph, satMaxY + 8);
+        bridgeEl.style.left = `${Math.max(0, Math.round(bridgeLeft))}px`;
+        bridgeEl.style.top = `${Math.max(0, Math.round(bridgeTop))}px`;
+        bridgeEl.style.width = `${Math.min(vw, Math.round(bridgeRight - bridgeLeft))}px`;
+        bridgeEl.style.height = `${Math.min(vh, Math.round(bridgeBottom - bridgeTop))}px`;
+      }
+
+      function openHub() {
+        if (state.docked || runtime.dragging) return;
+        clearTimeout(runtime.closeTimer);
+        markInteracted();
+        runtime.open = true;
+        orbEl.classList.add('hovered');
+        orbBtnEl.setAttribute('aria-expanded', 'true');
+        positionHubAndSatellites();
+        hubEl.classList.add('open');
+        hubEl.setAttribute('aria-hidden', 'false');
+        bridgeEl.classList.add('active');
+        satellites.forEach(s => s.classList.add('visible'));
+        applyOrbTransform();
+      }
+
+      function scheduleCloseHub(delay = 260) {
+        clearTimeout(runtime.closeTimer);
+        if (runtime.pinned) return;
+        runtime.closeTimer = setTimeout(() => {
+          if (runtime.pinned || runtime.dragging) return;
+          closeHubImmediate();
+        }, delay);
+      }
+
+      function closeHubImmediate() {
+        clearTimeout(runtime.closeTimer);
+        runtime.open = false;
+        runtime.hovered = false;
+        orbEl.classList.remove('hovered');
+        orbBtnEl.setAttribute('aria-expanded', 'false');
+        hubEl.classList.remove('open');
+        hubEl.setAttribute('aria-hidden', 'true');
+        bridgeEl.classList.remove('active');
+        satellites.forEach(s => s.classList.remove('visible'));
+        applyOrbTransform();
+      }
+
+      function setPinned(nextPinned) {
+        runtime.pinned = Boolean(nextPinned);
+        orbEl.classList.toggle('pinned', runtime.pinned);
+        document.getElementById('hub-pin-btn').classList.toggle('active', runtime.pinned);
+        document.getElementById('hub-pin-btn').setAttribute('aria-pressed', String(runtime.pinned));
+        document.getElementById('sat-pin').classList.toggle('active', runtime.pinned);
+        if (runtime.pinned) {
+          openHub();
+          showToast('已钉住水晶控制浮岛（再次点击球体或按 Esc 释放）');
+        } else {
+          showToast('已取消钉住');
+          closeHubImmediate();
+        }
+      }
+
+      function applyDockVisual() {
+        if (state.docked) {
+          orbEl.style.display = 'none';
+          closeHubImmediate();
+          const earTop = Math.min(window.innerHeight - 92, Math.max(76, state.y));
+          dockEarEl.style.top = `${Math.round(earTop)}px`;
+          dockEarEl.classList.toggle('side-left', state.dockSide === 'left');
+          dockEarEl.classList.toggle('side-right', state.dockSide !== 'left');
+          dockEarEl.classList.add('visible');
+        } else {
+          orbEl.style.display = '';
+          dockEarEl.classList.remove('visible');
+        }
+      }
+
+      function setDocked(nextDocked) {
+        markInteracted();
+        if (nextDocked) {
+          runtime.pinned = false;
+          orbEl.classList.remove('pinned');
+          state.dockSide = (state.x + ORB_SIZE / 2) < window.innerWidth / 2 ? 'left' : 'right';
+          state.docked = true;
+          saveState();
+          applyDockVisual();
+          applyOrbTransform();
+          showToast(`已贴边收纳至屏幕${state.dockSide === 'left' ? '左' : '右'}侧耳标（悬停或点击即可弹回）`);
+        } else {
+          state.docked = false;
+          state.x = state.dockSide === 'left' ? 24 : window.innerWidth - ORB_SIZE - 24;
+          clampPositionIntoViewport(state);
+          saveState();
+          applyDockVisual();
+          orbEl.classList.add('snap-animating');
+          applyOrbTransform();
+          setTimeout(() => orbEl.classList.remove('snap-animating'), 360);
+          showToast('已恢复悬浮水晶小球');
+        }
+      }
+
+      /* ========================================================================
+         8. 悬停防断触监听 & Pointer Events 丝滑拖动（含弹性形变与粒子尾迹）
+         ======================================================================== */
+      const hoverZones = [orbEl, hubEl, bridgeEl, ...satellites];
+      hoverZones.forEach(zone => {
+        zone.addEventListener('pointerenter', () => {
+          if (runtime.dragging || state.docked) return;
+          runtime.hovered = true;
+          clearTimeout(runtime.closeTimer);
+          openHub();
+        });
+        zone.addEventListener('pointerleave', () => {
+          if (runtime.dragging) return;
+          scheduleCloseHub(260);
+        });
+      });
+
+      /* 拖拽松手后光标仍在球体上微动时也能平滑展开，避免必须先移出再移入 */
+      orbEl.addEventListener('pointermove', () => {
+        if (runtime.dragging || state.docked || runtime.open) return;
+        if (performance.now() - runtime.dragEndedAt < 180) return;
+        runtime.hovered = true;
+        clearTimeout(runtime.closeTimer);
+        openHub();
+      }, { passive: true });
+
+      /* 贴边耳标点击/悬停恢复 */
+      dockEarEl.addEventListener('click', () => setDocked(false));
+      let earHoverTimer = null;
+      dockEarEl.addEventListener('pointerenter', () => {
+        earHoverTimer = setTimeout(() => {
+          if (state.docked) {
+            setDocked(false);
+            openHub();
+          }
+        }, 320);
+      });
+      dockEarEl.addEventListener('pointerleave', () => clearTimeout(earHoverTimer));
+
+      /* 双击水晶球贴边收纳 */
+      orbBtnEl.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        setDocked(true);
+      });
+
+      /* Pointer Events 拖拽核心 */
+      let dragSession = null;
+
+      orbBtnEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        markInteracted();
+        orbEl.classList.remove('snap-animating');
+        orbBtnEl.setPointerCapture(e.pointerId);
+        dragSession = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          originX: state.x,
+          originY: state.y,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          lastTime: performance.now(),
+          moved: false,
+        };
+      });
+
+      orbBtnEl.addEventListener('pointermove', (e) => {
+        if (!dragSession || dragSession.pointerId !== e.pointerId) return;
+        const dx = e.clientX - dragSession.startX;
+        const dy = e.clientY - dragSession.startY;
+        const dist = Math.hypot(dx, dy);
+
+        if (!dragSession.moved && dist > DRAG_THRESHOLD) {
+          dragSession.moved = true;
+          runtime.dragging = true;
+          orbEl.classList.add('dragging');
+          if (!runtime.pinned) {
+            closeHubImmediate();
+          } else {
+            hubEl.style.opacity = '0.35';
+            hubEl.style.pointerEvents = 'none';
+          }
+        }
+
+        if (dragSession.moved) {
+          const now = performance.now();
+          const dt = Math.max(8, now - dragSession.lastTime);
+          const vx = (e.clientX - dragSession.lastX) / dt;
+          const vy = (e.clientY - dragSession.lastY) / dt;
+          const speed = Math.hypot(vx, vy);
+
+          state.x = dragSession.originX + dx;
+          state.y = dragSession.originY + dy;
+          clampPositionIntoViewport(state);
+
+          /* 微妙速度弹性形变（减弱动效时禁用） */
+          if (!state.reducedMotion) {
+            const stretch = Math.min(0.11, speed * 0.045);
+            const angle = Math.atan2(vy, vx) * (180 / Math.PI);
+            applyOrbTransform(1 + stretch, 1 - stretch * 0.72, angle);
+            spawnTrailParticles(state.x + ORB_SIZE / 2, state.y + ORB_SIZE / 2, vx, vy);
+          } else {
+            applyOrbTransform();
+          }
+
+          dragSession.lastX = e.clientX;
+          dragSession.lastY = e.clientY;
+          dragSession.lastTime = now;
+        }
+      });
+
+      function finishDrag(e) {
+        if (!dragSession || dragSession.pointerId !== e.pointerId) return;
+        const wasMoved = dragSession.moved;
+        try {
+          if (orbBtnEl.hasPointerCapture(e.pointerId)) {
+            orbBtnEl.releasePointerCapture(e.pointerId);
+          }
+        } catch (_err) {
+          /* ignore */
+        }
+        dragSession = null;
+
+        if (!wasMoved) {
+          /* 纯点击：切换钉住面板状态 */
+          setPinned(!runtime.pinned);
+          return;
+        }
+
+        runtime.dragging = false;
+        runtime.dragEndedAt = performance.now();
+        orbEl.classList.remove('dragging');
+        if (runtime.pinned) {
+          hubEl.style.opacity = '';
+          hubEl.style.pointerEvents = '';
+        }
+
+        /* 边缘磁吸吸附 */
+        const vw = window.innerWidth;
+        if (state.snapEnabled) {
+          if (state.x < SNAP_THRESHOLD) {
+            state.x = 22;
+          } else if (vw - (state.x + ORB_SIZE) < SNAP_THRESHOLD) {
+            state.x = vw - ORB_SIZE - 22;
+          }
+        }
+        clampPositionIntoViewport(state);
+        orbEl.classList.add('snap-animating');
+        applyOrbTransform(1, 1, 0);
+        setTimeout(() => orbEl.classList.remove('snap-animating'), 350);
+        saveState();
+        showToast(`水晶球已定位至象限 ${runtime.quadrant.toUpperCase()}（悬停自动智能翻转展开）`);
+      }
+
+      orbBtnEl.addEventListener('pointerup', finishDrag);
+      orbBtnEl.addEventListener('pointercancel', finishDrag);
+
+      /* 光标靠近球体 240px 内的 3D 光学视差与镜面高光跟随 */
+      window.addEventListener('pointermove', (e) => {
+        if (state.reducedMotion || state.docked || runtime.dragging) return;
+        const cx = state.x + ORB_SIZE / 2;
+        const cy = state.y + ORB_SIZE / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 260) {
+          const factor = 1 - dist / 260;
+          const nx = Math.max(-1, Math.min(1, dx / 90)) * factor;
+          const ny = Math.max(-1, Math.min(1, dy / 90)) * factor;
+          htmlEl.style.setProperty('--orb-tilt-x', `${(nx * 14).toFixed(2)}deg`);
+          htmlEl.style.setProperty('--orb-tilt-y', `${(-ny * 14).toFixed(2)}deg`);
+          htmlEl.style.setProperty('--orb-spec-x', `${(28 + nx * 16).toFixed(1)}%`);
+          htmlEl.style.setProperty('--orb-spec-y', `${(22 + ny * 14).toFixed(1)}%`);
+          htmlEl.style.setProperty('--orb-caustic-x', `${(72 - nx * 16).toFixed(1)}%`);
+          htmlEl.style.setProperty('--orb-caustic-y', `${(80 - ny * 14).toFixed(1)}%`);
+        } else {
+          htmlEl.style.setProperty('--orb-tilt-x', '0deg');
+          htmlEl.style.setProperty('--orb-tilt-y', '0deg');
+          htmlEl.style.setProperty('--orb-spec-x', '28%');
+          htmlEl.style.setProperty('--orb-spec-y', '22%');
+          htmlEl.style.setProperty('--orb-caustic-x', '72%');
+          htmlEl.style.setProperty('--orb-caustic-y', '80%');
+        }
+      }, { passive: true });
+
+      /* ========================================================================
+         9. 浮岛控件 & 星环按钮 & 键盘快捷键事件绑定
+         ======================================================================== */
+      document.querySelectorAll('[data-density-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.density = btn.dataset.densityOpt;
+          saveState();
+          applyVisualState();
+          showToast(`已切换页面样式：${DENSITY_META[state.density].name}密度`);
+        });
+      });
+
+      document.querySelectorAll('[data-theme-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.themeOpt;
+          saveState();
+          applyVisualState();
+          showToast(`已切换样式主题：${THEME_META[state.theme].name}`);
+        });
+      });
+
+      document.querySelectorAll('[data-aura-opt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.auraMode = btn.dataset.auraOpt;
+          saveState();
+          applyVisualState();
+          showToast(`已切换光晕特效：${AURA_META[state.auraMode].name}`);
+        });
+      });
+
+      document.querySelectorAll('[data-nav-opt]').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.navOpt));
+      });
+
+      document.getElementById('slider-intensity').addEventListener('input', (e) => {
+        state.auraIntensity = Number(e.target.value);
+        htmlEl.style.setProperty('--orb-intensity', (state.auraIntensity / 100).toFixed(2));
+        document.getElementById('val-intensity').textContent = `${state.auraIntensity}%`;
+        saveState();
+      });
+
+      document.getElementById('slider-speed').addEventListener('input', (e) => {
+        state.auraSpeed = Number(e.target.value);
+        document.getElementById('val-speed').textContent = `${(state.auraSpeed / 100).toFixed(1)}x`;
+        saveState();
+      });
+
+      document.getElementById('toggle-reduced-motion').addEventListener('click', () => {
+        state.reducedMotion = !state.reducedMotion;
+        saveState();
+        applyVisualState();
+        showToast(state.reducedMotion ? '已开启减弱动效模式（保留静态光学质感）' : '已恢复灵动光晕呼吸特效');
+      });
+
+      document.getElementById('toggle-solid-mode').addEventListener('click', () => {
+        state.transparency = state.transparency === 'glass' ? 'solid' : 'glass';
+        saveState();
+        applyVisualState();
+        showToast(state.transparency === 'solid' ? '已切换实色高对比降级模式' : '已恢复液态玻璃通透折射模式');
+      });
+
+      document.getElementById('toggle-snap').addEventListener('click', () => {
+        state.snapEnabled = !state.snapEnabled;
+        saveState();
+        applyVisualState();
+        showToast(state.snapEnabled ? '已开启边缘磁吸吸附' : '已关闭边缘磁吸（自由停靠）');
+      });
+
+      /* 钉住、贴边、折叠侧栏、沉浸全屏、重置 */
+      document.getElementById('hub-pin-btn').addEventListener('click', () => setPinned(!runtime.pinned));
+      document.getElementById('sat-pin').addEventListener('click', () => setPinned(!runtime.pinned));
+      document.getElementById('hub-dock-btn').addEventListener('click', () => setDocked(true));
+      document.getElementById('sat-dock').addEventListener('click', () => setDocked(true));
+      document.getElementById('hub-close-btn').addEventListener('click', () => {
+        runtime.pinned = false;
+        orbEl.classList.remove('pinned');
+        document.getElementById('hub-pin-btn').classList.remove('active');
+        document.getElementById('sat-pin').classList.remove('active');
+        closeHubImmediate();
+      });
+
+      function toggleSidebar() {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        saveState();
+        applyVisualState();
+        showToast(state.sidebarCollapsed ? '左侧导航已折叠为图标条' : '左侧导航已展开');
+      }
+
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', toggleSidebar);
+      document.getElementById('sat-sidebar').addEventListener('click', toggleSidebar);
+
+      function toggleImmersive() {
+        state.immersive = !state.immersive;
+        saveState();
+        applyVisualState();
+        showToast(state.immersive ? '已进入沉浸全屏视野' : '已退出沉浸全屏');
+      }
+
+      document.getElementById('btn-toggle-immersive').addEventListener('click', toggleImmersive);
+      document.getElementById('btn-exit-immersive').addEventListener('click', () => {
+        state.immersive = false;
+        saveState();
+        applyVisualState();
+        showToast('已退出沉浸全屏');
+      });
+
+      function resetAll() {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_err) {}
+        const fresh = createDefaultState();
+        Object.assign(state, fresh);
+        runtime.pinned = false;
+        orbEl.classList.remove('pinned');
+        document.getElementById('hub-pin-btn').classList.remove('active');
+        document.getElementById('sat-pin').classList.remove('active');
+        orbEl.classList.add('snap-animating');
+        applyVisualState();
+        setTimeout(() => orbEl.classList.remove('snap-animating'), 360);
+        showToast('已重置水晶球位置、幽蓝液态水滴主题与中等密度');
+      }
+
+      document.getElementById('btn-reset-all').addEventListener('click', resetAll);
+      document.getElementById('sat-reset').addEventListener('click', resetAll);
+
+      /* 顶栏与引导条快捷操作 */
+      projectSelectEl.addEventListener('change', (e) => {
+        state.projectId = e.target.value;
+        saveState();
+        applyVisualState();
+        showToast(`已切换演示项目：${PROJECTS[state.projectId].name}`);
+      });
+
+      document.getElementById('guide-dismiss').addEventListener('click', () => {
+        state.guideDismissed = true;
+        guideBannerEl.classList.add('collapsed');
+      });
+
+      document.getElementById('header-guide-toggle').addEventListener('click', () => {
+        state.guideDismissed = !state.guideDismissed;
+        guideBannerEl.classList.toggle('collapsed', state.guideDismissed);
+      });
+
+      document.getElementById('guide-open-orb').addEventListener('click', () => {
+        if (state.docked) setDocked(false);
+        setPinned(true);
+      });
+
+      document.getElementById('guide-compare-crystal').addEventListener('click', () => {
+        state.theme = state.theme === 'crystal' ? 'droplet' : 'crystal';
+        saveState();
+        applyVisualState();
+        showToast(`已一键切换对比：${THEME_META[state.theme].name}`);
+      });
+
+      document.getElementById('header-search-trigger').addEventListener('click', () => {
+        if (state.docked) setDocked(false);
+        setPinned(true);
+        setTimeout(() => searchInputEl.focus(), 60);
+      });
+
+      /* 快捷命令搜索（过滤 20 个 v3 模块 + 8 台演示设备） */
+      function renderSearchResults(q) {
+        const keyword = q.trim().toLowerCase();
+        if (!keyword) {
+          searchResultsEl.classList.remove('open');
+          searchResultsEl.innerHTML = '';
+          return;
+        }
+        const matchedNav = ALL_NAV_ITEMS.filter(n =>
+          n.title.toLowerCase().includes(keyword) || n.group.toLowerCase().includes(keyword) || n.id.includes(keyword)
+        ).slice(0, 5);
+        const matchedDevices = DEMO_DEVICES.filter(d =>
+          d.name.toLowerCase().includes(keyword) || d.code.toLowerCase().includes(keyword)
+        ).slice(0, 4);
+
+        const rows = [
+          ...matchedNav.map(n => `
+            <button type="button" class="search-res-item" data-search-nav="${n.id}">
+              <span>${n.title}</span><small>${n.group}</small>
+            </button>
+          `),
+          ...matchedDevices.map(d => `
+            <button type="button" class="search-res-item" data-search-nav="devices" data-search-dev="${d.code}">
+              <span>${d.name} (${d.code})</span><small>${d.temp}</small>
+            </button>
+          `),
+        ];
+
+        if (!rows.length) {
+          searchResultsEl.innerHTML = '<div style="padding:6px 8px;font-size:11px;color:var(--text-muted)">无匹配结果，可尝试输入“大屏”“场景”“存储”或“PUMP”</div>';
+        } else {
+          searchResultsEl.innerHTML = rows.join('');
+          searchResultsEl.querySelectorAll('[data-search-nav]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              switchView(btn.dataset.searchNav);
+              searchInputEl.value = '';
+              renderSearchResults('');
+            });
+          });
+        }
+        searchResultsEl.classList.add('open');
+      }
+
+      searchInputEl.addEventListener('input', (e) => renderSearchResults(e.target.value));
+      searchInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const first = searchResultsEl.querySelector('[data-search-nav]');
+          if (first) first.click();
+        }
+      });
+
+      /* 全局键盘无障碍支持：Ctrl+K / Cmd+K 唤起搜索，Escape 收起 */
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (state.docked) setDocked(false);
+          setPinned(true);
+          setTimeout(() => searchInputEl.focus(), 60);
+        } else if (e.key === 'Escape') {
+          if (runtime.open || runtime.pinned) {
+            runtime.pinned = false;
+            orbEl.classList.remove('pinned');
+            document.getElementById('hub-pin-btn').classList.remove('active');
+            document.getElementById('sat-pin').classList.remove('active');
+            closeHubImmediate();
+          }
+        }
+      });
+
+      /* 窗口尺寸变化时保持水晶球与浮岛严丝合缝不溢出 */
+      window.addEventListener('resize', () => {
+        resizeTrailCanvas();
+        clampPositionIntoViewport(state);
+        applyOrbTransform();
+        applyDockVisual();
+      });
+
+      /* ========================================================================
+         10. 双 Canvas 实时光学引擎：球内流体焦散星尘 + 全屏拖拽五彩尾迹
+         ======================================================================== */
+      const innerCanvas = document.getElementById('orb-inner-canvas');
+      const innerCtx = innerCanvas.getContext('2d');
+      const trailCanvas = document.getElementById('orb-trail-canvas');
+      const trailCtx = trailCanvas.getContext('2d');
+
+      function resizeTrailCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        trailCanvas.width = Math.floor(window.innerWidth * dpr);
+        trailCanvas.height = Math.floor(window.innerHeight * dpr);
+        trailCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeTrailCanvas();
+
+      /* 球内微光星尘种子（固定伪随机，无跳变） */
+      const innerMotes = Array.from({ length: 14 }, (_, i) => ({
+        angle: (i / 14) * Math.PI * 2,
+        orbit: 14 + (i % 5) * 9,
+        speed: (0.42 + (i % 4) * 0.22) * (i % 2 === 0 ? 1 : -1),
+        radius: 1.4 + (i % 3) * 0.9,
+        colorIdx: i % 6,
+        phase: i * 0.77,
+      }));
+
+      /* 拖拽尾迹粒子池 */
+      const trailParticles = [];
+
+      function spawnTrailParticles(cx, cy, vx, vy) {
+        const palette = AURA_META[state.auraMode].colors;
+        const count = Math.min(4, Math.max(1, Math.round(Math.hypot(vx, vy) * 2.2)));
+        for (let i = 0; i < count; i++) {
+          if (trailParticles.length > 96) trailParticles.shift();
+          const spread = (Math.random() - 0.5) * 16;
+          const spreadY = (Math.random() - 0.5) * 16;
+          trailParticles.push({
+            x: cx + spread,
+            y: cy + spreadY,
+            vx: -vx * 0.16 + (Math.random() - 0.5) * 0.6,
+            vy: -vy * 0.16 + (Math.random() - 0.5) * 0.6,
+            r: 2.5 + Math.random() * 4.0,
+            alpha: 0.78,
+            color: palette[Math.floor(Math.random() * palette.length)],
+          });
+        }
+      }
+
+      let animClock = 0;
+      let lastFrameTs = performance.now();
+
+      function renderInnerCrystal(t, breath) {
+        const w = innerCanvas.width;
+        const h = innerCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        const scale = w / 136;
+        const palette = AURA_META[state.auraMode].colors;
+        const intensity = state.auraIntensity / 100;
+
+        innerCtx.clearRect(0, 0, w, h);
+
+        /* 流体焦散光斑（3 个缓慢轨道交叠的柔光色团，按画布尺寸等比缩放） */
+        innerCtx.save();
+        innerCtx.globalCompositeOperation = 'lighter';
+
+        for (let i = 0; i < 3; i++) {
+          const ang = t * (0.55 + i * 0.21) + i * 2.1;
+          const ox = cx + Math.cos(ang) * (16 + breath * 7) * scale;
+          const oy = cy + Math.sin(ang * 1.18) * (15 + breath * 6) * scale;
+          const rad = (36 + breath * 14) * scale;
+          const grad = innerCtx.createRadialGradient(ox, oy, Math.max(1, 2 * scale), ox, oy, rad);
+          const col = palette[(i * 2) % palette.length];
+          grad.addColorStop(0, hexToRgba(col, Math.min(0.68, 0.38 * intensity)));
+          grad.addColorStop(0.55, hexToRgba(palette[(i * 2 + 1) % palette.length], Math.min(0.34, 0.18 * intensity)));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          innerCtx.fillStyle = grad;
+          innerCtx.beginPath();
+          innerCtx.arc(ox, oy, rad, 0, Math.PI * 2);
+          innerCtx.fill();
+        }
+
+        /* 内部折射光丝弧（Caustic Ribbons） */
+        for (let k = 0; k < 2; k++) {
+          innerCtx.beginPath();
+          const baseAng = t * (k === 0 ? 0.85 : -0.68) + k * Math.PI;
+          innerCtx.arc(cx, cy, (40 + Math.sin(t + k) * 4) * scale, baseAng, baseAng + Math.PI * 0.85);
+          innerCtx.strokeStyle = hexToRgba(palette[(k * 3) % palette.length], Math.min(0.82, 0.44 * intensity));
+          innerCtx.lineWidth = Math.max(1.6, 2.6 * scale);
+          innerCtx.lineCap = 'round';
+          innerCtx.stroke();
+        }
+
+        /* 状态脉搏模式专属同心声呐波 */
+        if (state.auraMode === 'pulse') {
+          const pulseR = (14 + ((t * 0.42) % 1) * 48) * scale;
+          const pulseA = (1 - ((t * 0.42) % 1)) * 0.55 * intensity;
+          innerCtx.beginPath();
+          innerCtx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+          innerCtx.strokeStyle = hexToRgba('#72ecff', pulseA);
+          innerCtx.lineWidth = Math.max(1.4, 2.2 * scale);
+          innerCtx.stroke();
+        }
+
+        /* 悬浮微光星尘 */
+        for (let i = 0; i < innerMotes.length; i++) {
+          const m = innerMotes[i];
+          const a = m.angle + t * m.speed;
+          const mx = cx + Math.cos(a) * m.orbit * scale;
+          const my = cy + Math.sin(a * 1.12) * m.orbit * scale;
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + m.phase);
+          innerCtx.fillStyle = hexToRgba(palette[m.colorIdx], twinkle * 0.8);
+          innerCtx.beginPath();
+          innerCtx.arc(mx, my, Math.max(1.1, m.radius * scale), 0, Math.PI * 2);
+          innerCtx.fill();
+        }
+
+        innerCtx.restore();
+      }
+
+      function renderTrailCanvas() {
+        if (!trailParticles.length) return;
+        trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        trailCtx.save();
+        trailCtx.globalCompositeOperation = 'lighter';
+        for (let i = trailParticles.length - 1; i >= 0; i--) {
+          const p = trailParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= 0.032;
+          p.r *= 0.96;
+          if (p.alpha <= 0.02 || p.r < 0.6) {
+            trailParticles.splice(i, 1);
+            continue;
+          }
+          const g = trailCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.1);
+          g.addColorStop(0, hexToRgba(p.color, p.alpha));
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          trailCtx.fillStyle = g;
+          trailCtx.beginPath();
+          trailCtx.arc(p.x, p.y, p.r * 2.1, 0, Math.PI * 2);
+          trailCtx.fill();
+        }
+        trailCtx.restore();
+        if (!trailParticles.length) {
+          trailCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+      }
+
+      function animationLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+        lastFrameTs = now;
+
+        const speedFactor = state.auraSpeed / 100;
+        if (!state.reducedMotion) {
+          animClock += dt * speedFactor;
+        }
+
+        const spinDeg = (animClock * 42) % 360;
+        const spinRevDeg = (360 - ((animClock * 28) % 360)) % 360;
+        const breath = state.reducedMotion ? 0.55 : (0.5 + 0.5 * Math.sin(animClock * 1.95));
+
+        htmlEl.style.setProperty('--orb-spin', `${spinDeg.toFixed(1)}deg`);
+        htmlEl.style.setProperty('--orb-spin-rev', `${spinRevDeg.toFixed(1)}deg`);
+        htmlEl.style.setProperty('--orb-breath', breath.toFixed(3));
+
+        if (!state.docked) {
+          renderInnerCrystal(animClock, breath);
+        }
+        renderTrailCanvas();
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      /* ========================================================================
+         11. 初始化启动
+         ======================================================================== */
+      applyVisualState();
+      renderInnerCrystal(0.6, 0.6);
+      requestAnimationFrame(animationLoop);
+
+      /* 暴露只读调试探针（方便审阅与 QA 自动化核对状态，不泄露任何敏感信息） */
+      window.__TWIN_ORB_PROTOTYPE__ = {
+        getState: () => ({ ...state, ...runtime }),
+        openHub,
+        closeHub: closeHubImmediate,
+        setPinned,
+        setDocked,
+        resetAll,
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+appId: com.twinstudio.editor
+productName: Twin Studio
+directories:
+  output: dist
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/default-models
+    to: default-models
+    filter:
+      - '**/*'
+asarUnpack:
+  - node_modules/three/examples/jsm/libs/**/*
+  - node_modules/@jitl/**/*
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

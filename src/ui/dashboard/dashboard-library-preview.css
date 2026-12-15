@@ -1,0 +1,736 @@
+/* 大屏编辑组件库：卡片内置微缩实时预览 + 侧边画布落点悬浮预览弹层 */
+
+.dw-catalog-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+}
+
+.dw-catalog-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dw-catalog-panel-header h2 {
+  font-size: 13px;
+  margin: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dw-catalog-panel-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.dw-catalog-theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 108px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--dw-line, #294154);
+  background: color-mix(in srgb, var(--dw-panel, #101f2e) 70%, transparent);
+  color: var(--dw-muted, #a4b8c8);
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dw-catalog-theme-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+}
+
+.dw-catalog-count {
+  color: var(--dw-accent, #6ad6eb);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-catalog-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dw-catalog-search-wrap input {
+  padding-right: 26px;
+}
+
+.dw-workspace button.dw-catalog-search-clear {
+  position: absolute;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dw-muted, #a4b8c8);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.dw-workspace button.dw-catalog-search-clear:hover:not(:disabled) {
+  color: var(--dw-text, #e5eef4);
+  background: color-mix(in srgb, var(--dw-accent, #6ad6eb) 18%, transparent);
+}
+
+.dw-catalog-panel .dw-group-chips {
+  margin-top: 0;
+  gap: 4px;
+}
+
+.dw-catalog-panel .dw-catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: none;
+  margin-top: 2px;
+  padding: 1px 2px 6px 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  container-type: inline-size;
+}
+
+@container (min-width: 420px) {
+  .dw-catalog-panel .dw-catalog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dw-catalog-empty {
+  padding: 20px 10px;
+  border: 1px dashed var(--dw-line, #294154);
+  border-radius: 8px;
+  text-align: center;
+  color: var(--dw-muted, #a4b8c8);
+  font-size: 12px;
+}
+
+/* 卡片本体：顶部微缩实时画布 + 底部信息条（使用 div[role="button"] 避免预览组件内含 button 触发非法嵌套） */
+.dw-workspace .dw-catalog-item.dw-catalog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--dw-line, #294154);
+  background: color-mix(in srgb, var(--dw-panel, #101f2e) 82%, var(--dw-bg, #0b1521));
+  color: var(--dw-text, #e5eef4);
+  text-align: left;
+  cursor: grab;
+  user-select: none;
+  contain: layout style paint;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.dw-workspace .dw-catalog-item.dw-catalog-card[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.dw-workspace .dw-catalog-item.dw-catalog-card:hover:not([aria-disabled="true"]),
+.dw-workspace .dw-catalog-item.dw-catalog-card:focus-visible:not([aria-disabled="true"]),
+.dw-workspace .dw-catalog-item.dw-catalog-card.is-previewing:not([aria-disabled="true"]) {
+  border-color: var(--dw-accent, #6ad6eb);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dw-accent, #6ad6eb) 42%, transparent),
+    0 6px 16px rgba(4, 15, 26, 0.28);
+  background: color-mix(in srgb, var(--dw-accent, #6ad6eb) 9%, var(--dw-panel, #101f2e));
+}
+
+.dw-workspace .dw-catalog-item.dw-catalog-card:active:not([aria-disabled="true"]) {
+  cursor: grabbing;
+}
+
+/* 微缩实时预览视窗 */
+.dw-card-thumb {
+  position: relative;
+  width: 100%;
+  height: 100px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--dw-line, #294154) 85%, transparent);
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+.dw-preview-surface.td-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.dw-preview-surface.td-surface > .td-atmosphere {
+  z-index: 0;
+}
+
+.dw-preview-grid-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(112, 229, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(112, 229, 246, 0.08) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.dw-preview-surface[data-color-scheme="light"] .dw-preview-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(24, 68, 102, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 68, 102, 0.08) 1px, transparent 1px);
+}
+
+.dw-preview-scale-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform-origin: center center;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+/* 防止外层 .dw-workspace 表单/按钮样式覆盖预览内 .td-surface 组件样式 */
+.dw-workspace .dw-preview-surface :where(button, input, select, textarea) {
+  color: var(--td-ink);
+  background-color: var(--td-solid);
+  border-color: var(--td-line);
+}
+
+.dw-workspace .dw-preview-surface input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+  accent-color: var(--td-accent);
+}
+
+.dw-workspace .dw-preview-surface input[type="range"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.dw-workspace .dw-preview-surface .td-badge,
+.dw-workspace .dw-preview-surface .tdx-button,
+.dw-workspace .dw-preview-surface .td-spatial-marker {
+  background-color: var(--td-surface);
+}
+
+.dw-workspace .dw-preview-surface p,
+.dw-workspace .dw-preview-surface small,
+.dw-workspace .dw-preview-surface label {
+  color: var(--td-muted);
+}
+
+/* 缩略图未进入可视区时的轻量占位骨架 */
+.dw-card-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.dw-card-skeleton-box {
+  width: 78%;
+  height: 74%;
+  border-radius: 8px;
+  border: 1px solid var(--td-border, rgba(160, 211, 255, 0.3));
+  background: color-mix(in srgb, var(--td-surface, rgba(160, 211, 255, 0.08)) 85%, transparent);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+.dw-card-skeleton-line {
+  width: 62%;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--td-accent, #76d5f7) 32%, transparent);
+}
+
+.dw-card-skeleton-line.is-short {
+  width: 40%;
+  opacity: 0.65;
+}
+
+/* 缩略图右上角极简尺寸角标 */
+.dw-card-size-tag {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 4;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  line-height: 1.4;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  background: rgba(8, 20, 32, 0.72);
+  color: #cbeeff;
+  border: 1px solid rgba(120, 218, 245, 0.28);
+}
+
+.dw-preview-surface[data-color-scheme="light"] ~ .dw-card-size-tag {
+  background: rgba(242, 249, 253, 0.86);
+  color: #1c425e;
+  border-color: rgba(40, 100, 140, 0.25);
+}
+
+/* 卡片底部信息栏 */
+.dw-card-footer {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.dw-card-footer .dw-drag-grip {
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.dw-card-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dw-card-index {
+  flex: none;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--dw-accent, #6ad6eb);
+  opacity: 0.9;
+}
+
+.dw-card-footer .dw-catalog-meta strong {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.dw-card-footer .dw-catalog-meta small {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.dw-card-add-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--dw-accent, #6ad6eb) 36%, transparent);
+  background: color-mix(in srgb, var(--dw-accent, #6ad6eb) 12%, transparent);
+  color: var(--dw-accent, #6ad6eb);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.dw-workspace .dw-catalog-item.dw-catalog-card:hover:not([aria-disabled="true"]) .dw-card-add-badge,
+.dw-workspace .dw-catalog-item.dw-catalog-card:focus-visible:not([aria-disabled="true"]) .dw-card-add-badge {
+  background: var(--dw-accent, #6ad6eb);
+  border-color: var(--dw-accent, #6ad6eb);
+  color: #071b27;
+}
+
+/* 特殊预览内容：轻量 3D 场景示意 / 卡片内 SVG 地球 / 弹层静态框 */
+.dw-preview-scene-svg,
+.dw-preview-globe-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dw-preview-globe-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.dw-preview-globe-wrap .td-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dw-preview-globe-wrap .td-panel-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dw-preview-overlay-backdrop {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: var(--td-radius, 12px);
+  background: rgba(6, 16, 26, 0.38);
+  border: 1px dashed color-mix(in srgb, var(--td-border, #6ad6eb) 65%, transparent);
+}
+
+.dw-preview-overlay-backdrop.is-drawer {
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+}
+
+.dw-preview-overlay-card {
+  width: min(86%, 320px);
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--td-radius, 14px);
+  border: 1px solid var(--td-border);
+  background: var(--td-solid);
+  color: var(--td-ink);
+  box-shadow: var(--td-shadow);
+}
+
+.dw-preview-overlay-backdrop.is-drawer .dw-preview-overlay-card {
+  width: 68%;
+  height: 100%;
+  border-radius: 0;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  align-content: start;
+}
+
+.dw-preview-overlay-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--td-line);
+}
+
+.dw-preview-overlay-card h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--td-ink);
+}
+
+.dw-preview-overlay-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--td-line);
+  color: var(--td-muted);
+  font-size: 13px;
+}
+
+.dw-preview-overlay-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--td-muted);
+  line-height: 1.5;
+}
+
+/* ===== 悬浮/聚焦画布落点预览弹层（Portal 到 document.body） ===== */
+.dw-hover-preview-portal {
+  position: fixed;
+  z-index: 2400;
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid rgba(118, 213, 247, 0.38);
+  background: rgba(10, 23, 35, 0.94);
+  color: #eaf5fc;
+  box-shadow: 0 22px 54px rgba(2, 10, 20, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  overflow: hidden;
+  font-family: Inter, "Segoe UI Variable Display", "Microsoft YaHei", sans-serif;
+  animation: dw-hover-pop-in 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] {
+  border-color: rgba(45, 105, 148, 0.32);
+  background: rgba(244, 250, 254, 0.95);
+  color: #162a3d;
+  box-shadow: 0 18px 46px rgba(17, 46, 72, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.85) inset;
+}
+
+.dw-hover-preview-portal[data-motion="reduced"] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-hover-preview-portal {
+    animation: none;
+  }
+}
+
+@keyframes dw-hover-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.dw-hover-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid rgba(140, 195, 224, 0.16);
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] .dw-hover-header {
+  border-bottom-color: rgba(45, 105, 148, 0.16);
+}
+
+.dw-hover-title-group {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dw-hover-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dw-hover-index {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(112, 229, 246, 0.16);
+  color: #7ee4f7;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] .dw-hover-index {
+  background: rgba(24, 118, 178, 0.12);
+  color: #146394;
+}
+
+.dw-hover-title-line strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dw-hover-subtitle {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.dw-hover-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+.dw-hover-chip {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  line-height: 1.4;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(125, 210, 238, 0.24);
+  background: rgba(18, 45, 65, 0.7);
+  color: #c8ecfb;
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] .dw-hover-chip {
+  border-color: rgba(34, 98, 138, 0.22);
+  background: rgba(255, 255, 255, 0.8);
+  color: #1c4c6b;
+}
+
+.dw-hover-chip.is-accent {
+  border-color: rgba(112, 229, 246, 0.45);
+  color: #84e8fa;
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] .dw-hover-chip.is-accent {
+  border-color: rgba(20, 102, 137, 0.4);
+  color: #0f5f85;
+}
+
+/* 中间画布模拟舞台 */
+.dw-hover-stage-frame {
+  padding: 10px 12px;
+}
+
+.dw-hover-stage.td-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--td-border, rgba(140, 200, 230, 0.28));
+}
+
+.dw-hover-stage.td-surface > .td-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+.dw-hover-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(112, 229, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(112, 229, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(112, 229, 246, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(112, 229, 246, 0.16) 1px, transparent 1px);
+}
+
+.dw-hover-stage[data-color-scheme="light"] .dw-hover-grid {
+  background-image:
+    linear-gradient(to right, rgba(24, 68, 102, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 68, 102, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(24, 68, 102, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 68, 102, 0.16) 1px, transparent 1px);
+}
+
+.dw-hover-drop-footprint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  border-radius: 6px;
+  outline: 1px dashed color-mix(in srgb, var(--td-accent, #76d5f7) 58%, transparent);
+  outline-offset: 4px;
+  pointer-events: none;
+}
+
+.dw-hover-widget-scaler {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+/* 弹层底部说明条 */
+.dw-hover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 7px 12px 9px;
+  border-top: 1px solid rgba(140, 195, 224, 0.14);
+  font-size: 11px;
+  opacity: 0.84;
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] .dw-hover-footer {
+  border-top-color: rgba(45, 105, 148, 0.14);
+}
+
+.dw-hover-footer-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dw-hover-id-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(125, 210, 238, 0.12);
+}
+
+.dw-hover-dep-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 204, 118, 0.36);
+  color: #f6d591;
+}
+
+.dw-hover-preview-portal[data-color-scheme="light"] .dw-hover-dep-tag {
+  border-color: rgba(154, 96, 12, 0.34);
+  color: #875206;
+}
+
+.dw-hover-footer-hint {
+  font-size: 10px;
+  opacity: 0.78;
+}

@@ -1,0 +1,237 @@
+[
+  {
+    "slug": "01-home",
+    "title": "项目工作台",
+    "description": "按项目管理；每个项目可包含多个场景。"
+  },
+  {
+    "slug": "02-new-project",
+    "title": "新建项目",
+    "description": "创建可包含多个场景的空项目。"
+  },
+  {
+    "slug": "03-platform",
+    "title": "中台项目入口",
+    "description": "打开中台项目后进入该项目的场景列表。"
+  },
+  {
+    "slug": "45-legacy-migration",
+    "title": "旧单场景项目导入",
+    "description": "预检兼容性并创建多场景项目副本，不覆盖原始文件。"
+  },
+  {
+    "slug": "31-project-scenes",
+    "title": "项目场景列表",
+    "description": "在一个项目内浏览和进入多个场景。"
+  },
+  {
+    "slug": "46-empty-project",
+    "title": "项目内无场景",
+    "description": "空项目的新建、导入和启动场景空状态。"
+  },
+  {
+    "slug": "32-scene-create",
+    "title": "项目内新建场景",
+    "description": "为当前项目添加独立场景，可选择设为启动场景。"
+  },
+  {
+    "slug": "33-scene-import",
+    "title": "导入已有场景",
+    "description": "导入前检查资源引用与缺失文件。"
+  },
+  {
+    "slug": "44-scene-duplicate",
+    "title": "复制场景",
+    "description": "创建独立场景副本并继续共用项目资源。"
+  },
+  {
+    "slug": "38-scene-menu",
+    "title": "场景管理操作",
+    "description": "进入、重命名、复制、设置启动场景或删除。"
+  },
+  {
+    "slug": "37-start-scene",
+    "title": "启动场景设置",
+    "description": "选择或清除项目启动场景，定义默认预览入口。"
+  },
+  {
+    "slug": "39-scene-delete",
+    "title": "删除场景确认",
+    "description": "确认删除场景，保留其他场景与项目共享资源。"
+  },
+  {
+    "slug": "04-import",
+    "title": "导入模型与资源",
+    "description": "选择模型文件、确认单位与依赖，进入项目资源库。"
+  },
+  {
+    "slug": "23-resource-library",
+    "title": "资源库分类与图片",
+    "description": "浏览模型、环境、天空盒、CAD、图片、图表、POI 和特效。"
+  },
+  {
+    "slug": "36-resource-refs",
+    "title": "项目共享资源引用",
+    "description": "查看共享资源被哪些场景引用。"
+  },
+  {
+    "slug": "05-editor",
+    "title": "场景编辑器",
+    "description": "场景层级、三维视口、资源库和所选对象属性。"
+  },
+  {
+    "slug": "34-scene-switch",
+    "title": "编辑器内切换场景",
+    "description": "在当前项目的场景间切换或返回管理。"
+  },
+  {
+    "slug": "35-switch-unsaved",
+    "title": "切换前保存保护",
+    "description": "处理未保存更改，目标加载失败保留当前场景。"
+  },
+  {
+    "slug": "43-scene-open-error",
+    "title": "场景切换失败恢复",
+    "description": "目标场景失败时保留当前场景并给出处理入口。"
+  },
+  {
+    "slug": "06-array",
+    "title": "参数化模型与阵列",
+    "description": "查看模型实例参数，按方向、数量及净间距生成阵列。"
+  },
+  {
+    "slug": "07-hierarchy",
+    "title": "层级与多选",
+    "description": "文件夹组织、显隐锁定、多选的移动与旋转。"
+  },
+  {
+    "slug": "24-model-appearance",
+    "title": "模型参数与贴图",
+    "description": "编辑模型包提供的外观参数，并从已登记图片中选择贴图。"
+  },
+  {
+    "slug": "08-environment",
+    "title": "环境、天空盒与 CAD",
+    "description": "配置环境变体与姿态、天空盒和 CAD 参考资源。"
+  },
+  {
+    "slug": "25-environment-transform",
+    "title": "环境位姿与显示",
+    "description": "调整环境位置、旋转、统一尺寸、透明度与显隐。"
+  },
+  {
+    "slug": "26-cad",
+    "title": "CAD 参考图",
+    "description": "查看 DXF 线稿、单位换算、图层、线色及透明度。"
+  },
+  {
+    "slug": "09-poi",
+    "title": "POI 与模型生成器",
+    "description": "配置模型生成器、图表立标、巡检入口及数据绑定。"
+  },
+  {
+    "slug": "27-chart-link",
+    "title": "图表立标与场景联动",
+    "description": "从当前中台工程选择图表卡片，并绑定到场景立标。"
+  },
+  {
+    "slug": "10-scene-info",
+    "title": "场景信息与视角",
+    "description": "保存相机视角，查看资源加载与三角面统计。"
+  },
+  {
+    "slug": "11-lighting",
+    "title": "光照与烘焙总览",
+    "description": "配置当前场景的灯光、预设和烘焙预算。"
+  },
+  {
+    "slug": "12-light-rules",
+    "title": "光照分类规则",
+    "description": "按优先级设置分类规则，保留对象与部件例外。"
+  },
+  {
+    "slug": "13-light-objects",
+    "title": "光照对象与部件",
+    "description": "查看对象的有效分类来源，并设置对象或部件例外。"
+  },
+  {
+    "slug": "28-light-details",
+    "title": "灯光类型与参数",
+    "description": "选择灯光类型，设置有效参数并区分阴影能力。"
+  },
+  {
+    "slug": "14-bake-tasks",
+    "title": "烘焙任务与诊断",
+    "description": "查看预算、运行日志、失败原因和资源清理入口。"
+  },
+  {
+    "slug": "15-mqtt",
+    "title": "当前场景 MQTT 与本地模拟",
+    "description": "当前场景的连接配置、模拟消息和运行隔离。"
+  },
+  {
+    "slug": "40-scene-scope",
+    "title": "场景配置与项目资源范围",
+    "description": "区分场景独立配置与项目共享资源。"
+  },
+  {
+    "slug": "16-runtime",
+    "title": "运行预览",
+    "description": "查看当前场景，并从项目场景列表切换。"
+  },
+  {
+    "slug": "41-viewer-switch",
+    "title": "Viewer 场景切换",
+    "description": "只读预览中选择项目内其他场景。"
+  },
+  {
+    "slug": "30-viewer-loading",
+    "title": "Viewer 场景加载",
+    "description": "展示项目中当前场景的资源加载与首帧验证。"
+  },
+  {
+    "slug": "29-save",
+    "title": "保存当前场景",
+    "description": "保存当前场景文件并保留项目资源引用。"
+  },
+  {
+    "slug": "17-export",
+    "title": "多场景 Web 导出",
+    "description": "选择多个场景、启动场景及共享资源导出。"
+  },
+  {
+    "slug": "42-export-validation",
+    "title": "导出场景范围校验",
+    "description": "启动场景不在范围内时，提示修正并禁止导出。"
+  },
+  {
+    "slug": "18-publish",
+    "title": "多场景发布至中台",
+    "description": "验证目标能力并发布所选场景及启动场景。"
+  },
+  {
+    "slug": "47-publish-progress",
+    "title": "多场景发布进度",
+    "description": "展示场景与共享资源的发布阶段及操作保护。"
+  },
+  {
+    "slug": "19-recovery",
+    "title": "资源与发布失败恢复",
+    "description": "资源缺失、同步失败和导出失败的恢复路径。"
+  },
+  {
+    "slug": "20-unsaved",
+    "title": "未保存与退出保护",
+    "description": "离开当前场景时保存、更改放弃或取消。"
+  },
+  {
+    "slug": "21-appearance",
+    "title": "设置与主题切换",
+    "description": "在明亮与暗黑风格之间切换，保持一致的操作布局。"
+  },
+  {
+    "slug": "22-empty-home",
+    "title": "首次使用与空项目列表",
+    "description": "还没有项目时，提供新建和打开项目入口。"
+  }
+]

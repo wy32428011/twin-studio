@@ -1,0 +1,65 @@
+flowchart TB
+  User["用户 / 项目与场景操作"]
+  subgraph Desktop["Electron 桌面应用"]
+    direction TB
+    subgraph Renderer["渲染进程"]
+      direction LR
+      UI["React + TypeScript<br/>工作台、场景树、属性面板"]
+      App["应用控制器<br/>场景切换、命令、撤销/重做"]
+      State["场景文档与 UI 状态<br/>Zustand / 纯数据"]
+      Replay["时光回溯协调器<br/>只读历史状态"]
+      Engine["Three.js 核心 + 官方 addons<br/>渲染、交互、天空 / 环境"]
+      UI --> App
+      App --> State
+      App --> Replay
+      State -->|"仅实时 / 编辑模式"| Engine
+      Replay -->|"历史模式"| Engine
+      App -->|"调用官方控件 / 命令"| Engine
+      Engine -->|"拾取 / 预览"| App
+    end
+    Bridge["Preload<br/>受限业务接口"]
+    subgraph Main["主进程 / 受控服务"]
+      direction LR
+      Project["项目与场景服务<br/>持久化、锁、事务"]
+      Assets["项目资源服务<br/>清单、引用、受控协议"]
+      Data["MQTT / 本地模拟<br/>按场景隔离"]
+      History["历史数据源 / 可选本地记录<br/>事件、快照、版本"]
+      Export["导出、发布、迁移<br/>光照烘焙"]
+    end
+    App <-->|"DTO / 错误 / 进度"| Bridge
+    Replay -->|"按场景查询 / 取消"| Bridge
+    Bridge <--> Project
+    Bridge <--> Assets
+    Bridge <--> Data
+    Bridge <--> History
+    Bridge <--> Export
+  end
+  User --> UI
+  Project <--> Files[("项目目录<br/>1 个项目 / 多个场景")]
+  Assets <--> Files
+  Engine -->|"受控资源 URL"| Assets
+  Data <--> Broker["MQTT Broker"]
+  Data -->|"设备数据按授权记录 / 模拟单独启用"| History
+  History <--> HistoryStore[("历史库 / 场景版本")]
+  History <--> HistoryAPI["授权历史服务"]
+  Export -->|"资源 + 场景 + 入口"| Package["多场景 Viewer 包"]
+  Export <--> Platform["数据中台适配器"]
+  subgraph Viewer["浏览器只读 Viewer"]
+    direction LR
+    VC["共享场景契约"] --> VE["共享 Three 渲染核心"]
+    VS["场景切换"] --> VE
+  end
+  Package --> Viewer
+  VE -->|"HTTP / HTTPS 资源"| Package
+  Viewer -->|"WS / WSS"| Broker
+  Viewer -->|"授权 HTTPS"| HistoryAPI
+  OfflineHistory[("用户显式导出的离线历史包")] --> Viewer
+
+  classDef ui fill:#e8f2fc,stroke:#4e83b8,color:#22394e
+  classDef core fill:#e9f4ef,stroke:#528d75,color:#243f35
+  classDef service fill:#fff2db,stroke:#b48540,color:#493b27
+  classDef external fill:#edf1f5,stroke:#8396a8,color:#344a5e
+  class UI,App,State ui
+  class Engine,Replay,VC,VE,VS core
+  class Bridge,Project,Assets,Data,History,Export service
+  class User,Files,Broker,HistoryStore,HistoryAPI,OfflineHistory,Package,Platform external

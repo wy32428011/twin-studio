@@ -1,0 +1,93 @@
+{
+  "entries": [
+    {
+      "path": "./.agents/skills",
+      "include_only": [
+        "ant-design",
+        "antd",
+        "apache-kafka",
+        "blender-rendering",
+        "blender-uv-texturing",
+        "blender-web-pipeline",
+        "clickhouse-architecture-advisor",
+        "clickhouse-best-practices",
+        "golang-benchmark",
+        "golang-concurrency",
+        "golang-context",
+        "golang-database",
+        "golang-design-patterns",
+        "golang-error-handling",
+        "golang-gin-api",
+        "golang-gin-testing",
+        "golang-how-to",
+        "golang-modernize",
+        "golang-safety",
+        "golang-security",
+        "golang-testing",
+        "golang-troubleshooting",
+        "mqtt-development",
+        "mysql",
+        "playwright-best-practices",
+        "secret-serialization",
+        "security-review",
+        "vite",
+        "vitest",
+        "zod"
+      ],
+      "exclude": [
+        "babylonjs-engine",
+        "threejs-react-three-fiber",
+        "game-development"
+      ]
+    },
+    {
+      "path": "~/.claude/skills",
+      "include_only": [
+        "threejs-fundamentals",
+        "threejs-interaction",
+        "threejs-loaders",
+        "threejs-asset-pipeline",
+        "threejs-lighting",
+        "threejs-materials",
+        "threejs-textures",
+        "threejs-animation",
+        "threejs-geometry",
+        "threejs-performance",
+        "threejs-postprocessing",
+        "threejs-shaders",
+        "three-scope-map",
+        "img2threejs",
+        "vercel-react-best-practices",
+        "zustand-5",
+        "ui-ux-pro-max",
+        "browser-automation",
+        "find-skills"
+      ],
+      "exclude": [
+        "babylonjs-engine",
+        "threejs-react-three-fiber",
+        "game-development"
+      ]
+    },
+    {
+      "path": "~/.agents/skills",
+      "include_only": [
+        "electron",
+        "react-typescript",
+        "frontend-design",
+        "vercel-composition-patterns",
+        "zustand-5",
+        "browser-automation",
+        "blender-materials",
+        "blender-export",
+        "blender-pro-workflow",
+        "reference-to-3d"
+      ],
+      "exclude": [
+        "babylonjs-engine",
+        "threejs-react-three-fiber",
+        "game-development"
+      ]
+    }
+  ]
+}

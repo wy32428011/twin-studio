@@ -1,0 +1,82 @@
+[
+  {
+    "slug": "01-live-entry",
+    "title": "实时预览入口",
+    "description": "在项目当前场景的运行预览中进入时光回溯。"
+  },
+  {
+    "slug": "02-playback",
+    "title": "历史回放主界面",
+    "description": "只读历史模式、时间轴、设备历史状态和事件列表。"
+  },
+  {
+    "slug": "03-range",
+    "title": "选择历史范围",
+    "description": "选择当前场景、数据源、起止时间、时区和设备范围。"
+  },
+  {
+    "slug": "04-events",
+    "title": "事件详情与键盘访问",
+    "description": "事件悬浮或聚焦后显示详情，并保留右侧事件列表。"
+  },
+  {
+    "slug": "05-gap",
+    "title": "历史数据缺口",
+    "description": "缺失时间段标记为未知，不把旧状态当作真实值。"
+  },
+  {
+    "slug": "06-version",
+    "title": "历史场景版本不可用",
+    "description": "阻止声称完整还原；用户可明确选择仅回放设备数据。"
+  },
+  {
+    "slug": "07-source",
+    "title": "历史来源与本地记录",
+    "description": "配置历史数据来源或显式启用本地记录，不虚构既有历史。"
+  },
+  {
+    "slug": "08-empty",
+    "title": "未配置或无历史数据",
+    "description": "无可用数据时禁用回放并提供配置入口。"
+  },
+  {
+    "slug": "09-return-live",
+    "title": "返回实时模式",
+    "description": "退出只读回放后重新获取实时状态，无法刷新时显示未知。"
+  },
+  {
+    "slug": "10-switch-scene",
+    "title": "回放中切换场景",
+    "description": "在同一项目内切换场景并重新加载对应历史范围。"
+  },
+  {
+    "slug": "11-load-error",
+    "title": "历史查询失败",
+    "description": "请求失败时保留当前画面，提供重试和数据源检查。"
+  },
+  {
+    "slug": "12-speed",
+    "title": "倍速与倒放",
+    "description": "选择播放速度，按事件时间向前或向后重建状态。"
+  },
+  {
+    "slug": "13-viewer-source",
+    "title": "Viewer 历史来源缺失",
+    "description": "独立 Viewer 不直接访问桌面历史库，需明确配置历史来源。"
+  },
+  {
+    "slug": "14-archive",
+    "title": "项目历史归档",
+    "description": "场景删除后可按保留策略查看独立保留的历史记录。"
+  },
+  {
+    "slug": "15-cleanup",
+    "title": "清理历史确认",
+    "description": "单独确认历史记录的删除范围，保留其他场景与共享资源。"
+  },
+  {
+    "slug": "16-export-history",
+    "title": "导出离线历史包",
+    "description": "显式选择场景、时间和必要版本后生成离线历史包。"
+  }
+]

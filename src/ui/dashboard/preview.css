@@ -1,0 +1,103 @@
+html { color-scheme: light; background: #edf2f7; }
+body { margin: 0; min-width: 320px; }
+#root { width: 100%; margin: 0 auto; }
+
+.td-preview-shell {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.td-preview-shell.is-library {
+  max-width: 1720px;
+  margin: 0 auto;
+}
+
+.td-preview-shell.is-workspace {
+  height: 100dvh;
+  max-width: none;
+  overflow: hidden;
+  background: #0b1521;
+}
+
+.td-preview-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 40px;
+  padding: 5px 14px;
+  background: #dce6f0;
+  color: #243d55;
+  border-bottom: 1px solid #c3d2e0;
+  font: 13px 'Microsoft YaHei', sans-serif;
+  flex-shrink: 0;
+}
+
+.td-preview-shell.is-workspace .td-preview-nav {
+  background: #0b1623;
+  color: #a9bfd0;
+  border-bottom-color: #213749;
+}
+
+.td-preview-nav-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.td-preview-nav button {
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 1px solid #9db1c4;
+  border-radius: 6px;
+  background: #fff;
+  color: #243d55;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.td-preview-nav button[aria-pressed=true] {
+  background: #294c6a;
+  border-color: #294c6a;
+  color: #fff;
+}
+
+.td-preview-shell.is-workspace .td-preview-nav button {
+  background: #142636;
+  border-color: #2c4558;
+  color: #cfe0ed;
+}
+
+.td-preview-shell.is-workspace .td-preview-nav button[aria-pressed=true] {
+  background: #1e4b62;
+  border-color: #6ad6eb;
+  color: #f0fdff;
+}
+
+.td-preview-nav-note {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.td-preview-pane[hidden] {
+  display: none !important;
+}
+
+.td-preview-pane-workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.td-preview-pane-workspace > .dw-workspace {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}

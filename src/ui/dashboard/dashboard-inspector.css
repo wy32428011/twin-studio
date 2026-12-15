@@ -1,0 +1,73 @@
+/* 检查器独立于大屏画布，沿用组件库的中性色和蓝色强调。 */
+.td-inspector {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  color: #202b3b;
+  background: #f2f4f7;
+  color-scheme: light;
+  font: 13px/1.5 "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei", sans-serif;
+  overflow-wrap: anywhere;
+}
+.td-inspector *, .td-inspector *::before, .td-inspector *::after { box-sizing: border-box; }
+.td-inspector > header { padding: 18px 16px 14px; border-bottom: 1px solid #d6dee8; }
+.td-inspector h2 { margin: 2px 0; font-size: 17px; line-height: 1.35; }
+.td-inspector header p { margin: 4px 0 0; color: #596779; }
+.td-inspector-eyebrow { color: #527598; font-size: 12px; font-weight: 600; }
+.td-inspector fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.td-inspector details { border-bottom: 1px solid #d6dee8; }
+.td-inspector summary { min-height: 44px; padding: 12px 16px; font-weight: 600; cursor: pointer; }
+.td-inspector-section { display: grid; gap: 12px; padding: 0 16px 16px; }
+.td-inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.td-inspector-field { display: grid; gap: 5px; min-width: 0; color: #344358; }
+.td-inspector-field > span { font-weight: 500; }
+.td-inspector :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; min-height: 36px; padding: 7px 9px; border: 1px solid #cbd4df; border-radius: 8px; background: #fff; color: #202b3b; font: inherit; }
+.td-inspector textarea { resize: vertical; }
+.td-inspector [aria-invalid="true"] { border-color: #b43b48 !important; }
+.td-inspector-check { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.td-inspector-check input { width: 16px; height: 16px; accent-color: #2878bd; }
+.td-inspector button { min-height: 36px; padding: 6px 10px; border: 1px solid #cbd4df; border-radius: 8px; background: #fff; color: #344358; font: inherit; cursor: pointer; }
+.td-inspector button:hover:not(:disabled) { border-color: #8296af; background: #f6faff; }
+.td-inspector button.td-inspector-primary { border-color: #2878bd; background: #2878bd; color: #fff; }
+.td-inspector button.td-inspector-primary:hover:not(:disabled) { background: #20679f; }
+.td-inspector :is(button, input, select, textarea, summary):focus-visible { outline: 3px solid #386ba9; outline-offset: 2px; }
+.td-inspector :disabled { cursor: not-allowed; opacity: .58; }
+.td-inspector-card { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #d3dde7; border-radius: 10px; background: #fff; }
+.td-inspector-rule { background: #eaf1f7; }
+.td-inspector-action { display: grid; gap: 10px; padding: 10px; border: 1px solid #d3dde7; border-radius: 8px; background: #fff; }
+.td-inspector-card-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.td-inspector-card-heading small, .td-inspector-card-heading > span, .td-inspector-note { color: #596779; font-size: 12px; }
+.td-inspector-draft-warning { display: grid; gap: 8px; padding: 12px 16px; border: 1px solid #d3ac70; color: #704511; background: #fff4df; }
+.td-inspector-note, .td-inspector-error { margin: 0; }
+.td-inspector-error { color: #a32435; font-size: 12px; }
+.td-inspector-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.td-inspector-layer-list { display: grid; gap: 6px; }
+.td-inspector-layer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 98px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #d3dde7;
+  border-radius: 8px;
+  background: #fff;
+}
+.td-inspector-layer-row > span {
+  font-size: 12px;
+  color: #344358;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.td-inspector-layer-row > select,
+.td-inspector-layer-row > button {
+  min-height: 30px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.td-inspector-layer-row.is-orphan {
+  border-style: dashed;
+  background: #f8fafc;
+}
+@media (max-width: 300px) { .td-inspector-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .td-inspector :is(button, input, select, textarea, .td-inspector-card, .td-inspector-action) { border: 1px solid CanvasText; } }

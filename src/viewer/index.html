@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="twin-viewer-format" content="1" />
+    <meta name="twin-viewer-runtime" content="11" />
+    <meta name="twin-viewer-bake" content="1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data: ws: wss:; worker-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Twin Studio Viewer</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="Twin Studio Viewer">
+          <span class="brand-mark" aria-hidden="true">◇</span>
+          <div><strong>Twin Studio</strong><span class="brand-subtitle">场景查看器</span></div>
+        </div>
+        <div class="project-heading"><span>项目</span><strong id="project-name">正在加载</strong></div>
+        <label class="scene-picker"><span>场景</span><select id="scene-select" disabled aria-label="选择场景"></select></label>
+        <div id="dashboard-controls" class="dashboard-controls" hidden>
+          <label class="dashboard-picker"><span>大屏</span>
+            <select id="dashboard-mode-select" aria-label="大屏叠加模式">
+              <option value="off">关闭</option>
+              <option value="split">分屏</option>
+              <option value="hud">浮层</option>
+            </select>
+          </label>
+          <label id="dashboard-picker-wrap" class="dashboard-picker" hidden><span>当前大屏</span>
+            <select id="dashboard-select" aria-label="选择只读大屏"></select>
+          </label>
+        </div>
+        <span id="mode-badge" class="mode-badge">只读查看</span>
+        <div class="top-actions">
+          <input id="history-file" type="file" accept=".zip,application/zip" hidden />
+          <button id="open-live" type="button" disabled>实时连接</button>
+          <button id="choose-history" type="button" disabled>选择离线历史包</button>
+          <button id="return-current" type="button" class="primary" hidden>返回当前场景</button>
+          <button id="theme-toggle" type="button" aria-label="切换明暗主题">深色</button>
+        </div>
+      </header>
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+      <main id="workspace" class="workspace">
+        <section class="scene-area" aria-label="三维场景">
+          <div id="viewport" class="viewport">
+            <div id="viewport-empty" class="viewport-empty">正在准备场景…</div>
+            <div id="dashboard-hud-root" class="dashboard-hud-root" hidden></div>
+            <div id="loading" class="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="loading-text">正在加载场景</span><button id="cancel-scene-load" type="button" hidden>取消加载</button></div>
+            <div id="scene-notice" class="scene-notice" hidden></div>
+            <div id="context-recovery" class="context-recovery" role="status" aria-live="polite" hidden><strong id="context-title"></strong><p id="context-detail"></p><button id="context-retry" type="button" hidden>重试恢复</button></div>
+          </div>
+        </section>
+        <aside id="dashboard-split-pane" class="dashboard-split-pane" aria-label="分屏只读大屏" hidden></aside>
+        <aside class="sidebar" aria-label="场景和回放信息">
+          <div class="sidebar-heading"><h1 id="sidebar-title">场景信息</h1><span class="small-badge">只读</span></div>
+          <section class="info-section">
+            <dl class="details">
+              <div><dt>项目</dt><dd id="detail-project">—</dd></div>
+              <div><dt>场景</dt><dd id="detail-scene">—</dd></div>
+              <div><dt>场景版本</dt><dd id="detail-version">—</dd></div>
+              <div><dt>历史来源</dt><dd id="detail-source">未选择</dd></div>
+            </dl>
+            <label class="source-filter">标准视角<select id="standard-view" disabled><option value="" selected disabled>切换到…</option></select></label>
+          </section>
+          <section id="region-section" class="info-section" hidden>
+            <h2>区域视角</h2>
+            <label class="source-filter">画面中的区域<select id="region-select" aria-label="选择区域视角" disabled></select></label>
+          </section>
+          <section id="live-section" class="info-section">
+            <h2>实时设备</h2>
+            <p id="live-state" class="muted">未连接实时设备。</p>
+            <div id="live-device-list" aria-live="polite"></div>
+            <div id="live-script-list"></div>
+          </section>
+          <section id="patrol-section" class="info-section" hidden>
+            <h2>自动巡检</h2>
+            <label class="source-filter">巡检路线<select id="patrol-select" aria-label="选择巡检路线"></select></label>
+            <button id="patrol-toggle" type="button">开始巡检</button>
+            <p id="patrol-hint" class="muted">巡检只移动查看视角，不控制设备。</p>
+          </section>
+          <section id="no-history" class="info-section empty-history">
+            <h2>时光回溯</h2>
+            <p>当前没有历史来源。浏览器无法读取桌面本地历史库；请选择显式导出的离线历史包。</p>
+            <p>普通 MQTT 连接不是历史数据库；实时连接仅订阅消息，不发送设备控制。</p>
+          </section>
+          <section id="history-details" class="info-section" hidden>
+            <p class="section-caption">当前历史时间</p>
+            <strong id="detail-time" class="history-time">—</strong>
+            <p id="detail-coverage" class="muted">覆盖未知</p>
+            <div id="history-warning" class="warning" hidden></div>
+            <button id="degraded-mode" type="button" hidden>使用当前场景查看历史设备数据</button>
+            <h2>设备历史状态</h2>
+            <label class="source-filter">数据来源
+              <select id="history-source-filter" aria-label="筛选历史数据来源">
+                <option value="all">全部来源（分开显示）</option><option value="device">设备记录</option><option value="simulation">模拟记录</option><option value="unverified">未验证记录</option>
+              </select>
+            </label>
+            <label class="source-filter">来源标识
+              <input id="history-source-id" type="text" placeholder="留空显示全部" aria-label="按来源标识筛选" />
+            </label>
+            <p class="muted">输入来源标识并回车；输入 :snapshot 查看未标识的快照，id: 前缀可转义同名标识。筛选不会消除同一对象的其他已知来源；有隐藏来源时不以部分记录驱动对象。</p>
+            <div id="device-list" class="device-list"></div>
+            <div class="pagination"><button id="device-prev-page" type="button">上一页</button><span id="device-page"></span><button id="device-next-page" type="button">下一页</button></div>
+          </section>
+          <section id="events-section" class="info-section events-section" hidden>
+            <div class="section-row"><h2>事件与缺口</h2><span id="event-count" class="muted"></span></div>
+            <div id="event-list" class="event-list"></div>
+            <div class="pagination"><button id="event-prev-page" type="button">上一页</button><span id="event-page"></span><button id="event-next-page" type="button">下一页</button></div>
+          </section>
+        </aside>
+        <section id="playback" class="playback" aria-label="时光回溯控制" hidden>
+          <div class="playback-heading"><h2>时光回溯</h2><span class="history-badge">历史回放 · 只读</span><span id="range-label" class="muted"></span></div>
+          <div class="playback-controls">
+            <button id="play-toggle" class="primary" type="button">播放</button>
+            <label>倍速 <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+            <button id="direction" type="button" aria-pressed="false">倒放</button>
+            <button id="previous-event" type="button">上一事件</button>
+            <button id="next-event" type="button">下一事件</button>
+            <label class="time-input-label">UTC <input id="time-input" type="text" spellcheck="false" aria-label="历史时点 UTC" /></label>
+            <button id="time-go" type="button">跳转</button>
+            <span id="play-state" class="muted">已暂停</span>
+          </div>
+          <div class="timeline-wrap">
+            <div id="timeline" class="timeline" aria-hidden="true"><div id="coverage-track" class="coverage-track"></div><div id="gap-track" class="gap-track"></div><div id="event-markers" class="event-markers"></div><div id="playhead" class="playhead"></div></div>
+            <input id="time-slider" class="time-slider" type="range" min="0" max="100000" value="0" aria-label="历史时间轴" />
+            <div class="time-labels"><span id="range-start"></span><span id="range-end"></span></div>
+          </div>
+          <div class="legend"><span><i class="legend-coverage"></i>已验证覆盖</span><span><i class="legend-gap"></i>缺口 / 未知</span><span><i class="legend-event"></i>事件</span><span><i class="legend-alarm"></i>告警事件</span></div>
+          <p id="marker-note" class="footnote" hidden></p>
+          <p class="footnote">结束时间不包含在范围内。历史状态只读，不执行设备命令；文件摘要校验不代表来源可信。</p>
+        </section>
+      </main>
+      <footer class="statusbar"><span id="footer-status">正在加载 Viewer</span><span>独立 Web Viewer</span></footer>
+    </div>
+    <dialog id="live-dialog" aria-labelledby="live-dialog-title">
+      <div class="live-dialog-content">
+        <h2 id="live-dialog-title">连接实时数据</h2>
+        <p>使用当前场景导出的设备绑定连接 MQTT over WebSocket；地址和凭据仅保留在本次页面会话中。</p>
+        <p id="live-binding-summary" class="muted"></p>
+        <label>WebSocket 地址<input id="live-url" type="url" autocomplete="off" placeholder="wss://…" maxlength="2000" /></label>
+        <label>用户名（可选）<input id="live-username" type="text" autocomplete="off" maxlength="500" /></label>
+        <label>密码（可选）<input id="live-password" type="password" autocomplete="new-password" maxlength="10000" /></label>
+        <p class="footnote">ws 不加密设备数据；带凭据的连接必须使用 wss。Viewer 不发布消息或发送设备控制。</p>
+        <p id="live-error" class="live-error" role="alert" hidden></p>
+        <div class="live-dialog-actions"><button id="live-close" type="button">关闭</button><button id="live-disconnect" type="button">断开连接</button><button id="live-connect" type="button" class="primary">连接</button></div>
+      </div>
+    </dialog>
+    <dialog id="script-dialog" aria-labelledby="script-dialog-title">
+      <div class="live-dialog-content">
+        <h2 id="script-dialog-title">授权模型参数脚本</h2>
+        <p id="script-dialog-name"></p>
+        <p>脚本只能读取模型参数和设备消息并返回已声明的参数，不会获得文件、网络或设备控制接口。执行受时间与内存限制，历史回放不会执行脚本。</p>
+        <p id="script-dialog-hash" class="footnote"></p>
+        <p class="footnote">授权仅对当前 Viewer 会话有效；MQTT 设备来源可能未验证。</p>
+        <p id="script-dialog-error" class="live-error" role="alert" hidden></p>
+        <div class="live-dialog-actions"><button id="script-dialog-cancel" type="button">取消</button><button id="script-dialog-accept" type="button" class="primary">授权并启用</button></div>
+      </div>
+    </dialog>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
